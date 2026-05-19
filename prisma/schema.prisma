@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  password     String?
+  is_verifyed  Boolean  @default(false)
+  refreshToken String?
+  freeTrials   Int      @default(3)
+  subscriptions Boolean @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  subscriptionRecords Subscription[]
+  sections            Section[]
+  documents           Document[]
+}
+
+
+model Resend {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  tries        Int      @default(0)
+  lastResendAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+model VerificationCode {
+  id        String   @id @default(uuid())
+  email     String
+  codeHash  String
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+  @@index([email])
+}
+
+enum FilterType {
+  NAME
+  CREATED
+  EDITED
+}
+
+enum DocumentType {
+  RESUME
+  COVER_LETTER
+  RESIGNATION_LETTER
+}
+
+model Section {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  documents Document[]
+}
+
+model Document {
+  id             String       @id @default(uuid())
+  sectionId      String?
+  section        Section?     @relation(fields: [sectionId], references: [id])
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id])
+  name           String
+  experience     Int?
+  filterType     FilterType   @default(NAME)
+  documentType   DocumentType
+  downloadsLeft  Int          @default(3)
+  content        Json?
+  sectionContent String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Subscription {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  noOfTries  Int
+  expiryDate DateTime
+  startDate  DateTime
+  type       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

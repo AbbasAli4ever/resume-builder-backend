@@ -1,0 +1,84 @@
+const express = require('express');
+const dotenv = require('dotenv');
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
+const http = require('http');
+const { Server } = require('socket.io');
+const attachSockets = require('./controllers/socketController');
+const authRoutes = require('./routes/auth');
+const sectionRoutes = require('./routes/sections');
+const documentRoutes = require('./routes/documents');
+const meRoutes = require('./routes/me');
+
+dotenv.config();
+
+const app = express();
+app.use(express.json());
+
+// Enable CORS for all origins and methods (REST endpoints)
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+  if (req.method === 'OPTIONS') return res.sendStatus(200);
+  next();
+});
+
+const PORT = process.env.PORT || 4000;
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
+
+if (!JWT_SECRET || !JWT_REFRESH_SECRET) {
+  console.error('Missing JWT_SECRET or JWT_REFRESH_SECRET in .env');
+  process.exit(1);
+}
+
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.3',
+    info: {
+      title: 'Resume App API',
+      version: '1.0.0',
+      description: 'Resume App backend API documentation including REST endpoints and WebSocket real-time events.',
+    },
+    servers: [{ url: `http://localhost:${PORT}` }],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
+    },
+  },
+  apis: ['./routes/*.js'],
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+app.get('/', (req, res) => res.json({ message: 'Resume App backend is running.' }));
+
+app.use('/api/auth', authRoutes);
+app.use('/api/sections', sectionRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/me', meRoutes);
+
+app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
+  },
+});
+
+attachSockets(io);
+
+server.listen(PORT, () => {
+  console.log(`Server listening on http://localhost:${PORT}`);
+  console.log(`Swagger docs available at http://localhost:${PORT}/api/docs`);
+});
