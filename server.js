@@ -16,11 +16,29 @@ dotenv.config();
 const app = express();
 
 // CORS must be first — before body parsing so error responses also get headers
+// Set CORS_ORIGIN in .env:
+//   dev  → CORS_ORIGIN=http://localhost:3000
+//   prod → CORS_ORIGIN=https://your-frontend.vercel.app
+// Multiple origins: CORS_ORIGIN=https://a.com,https://b.com
+const rawOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3000')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+const allowedOrigins = rawOrigins;
+
 const corsOptions = {
-  origin: '*',
+  origin: (origin, callback) => {
+    // allow server-to-server / curl (no Origin header) and listed origins
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS: origin ${origin} not allowed`));
+    }
+  },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
   exposedHeaders: ['Authorization'],
+  credentials: true,
   optionsSuccessStatus: 200,
 };
 app.use(cors(corsOptions));
