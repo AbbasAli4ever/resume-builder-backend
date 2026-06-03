@@ -47,6 +47,7 @@ app.options('*', cors(corsOptions)); // explicit preflight for every route
 app.use(express.json());
 
 const PORT = process.env.PORT || 4000;
+const API_BASE_URL = process.env.API_BASE_URL || `http://localhost:${PORT}`;
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 
@@ -63,7 +64,7 @@ const swaggerOptions = {
       version: '1.0.0',
       description: 'Resume App backend API documentation including REST endpoints and WebSocket real-time events.',
     },
-    servers: [{ url: `http://localhost:${PORT}` }],
+    servers: [{ url: API_BASE_URL }],
     components: {
       securitySchemes: {
         bearerAuth: {
@@ -92,9 +93,10 @@ app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: '*',
+    origin: allowedOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization'],
+    credentials: true,
   },
 });
 
