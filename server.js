@@ -67,13 +67,13 @@ const swaggerOptions = {
     servers: process.env.NODE_ENV === 'production'
     ? [
       {
-        url: `http://13.50.157.24`,
+        url: process.env.PRODUCTION_URL,
         description: 'Production server',
       },
     ]
     : [
       {
-        url: `http://localhost:${PORT}`,
+        url: process.env.DEVELOPMENT_URL,
         description: 'Local development server',
       },
     ],
