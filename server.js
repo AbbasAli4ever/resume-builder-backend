@@ -64,7 +64,19 @@ const swaggerOptions = {
       version: '1.0.0',
       description: 'Resume App backend API documentation including REST endpoints and WebSocket real-time events.',
     },
-    servers: [{ url: API_BASE_URL }],
+    servers: process.env.NODE_ENV === 'production'
+    ? [
+      {
+        url: `http://13.50.157.24:${PORT}`,
+        description: 'Production server',
+      },
+    ]
+    : [
+      {
+        url: `http://localhost:${PORT}`,
+        description: 'Local development server',
+      },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {
