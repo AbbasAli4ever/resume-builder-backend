@@ -67,7 +67,7 @@ const swaggerOptions = {
     servers: process.env.NODE_ENV === 'production'
     ? [
       {
-        url: `http://13.50.157.24:${PORT}`,
+        url: `http://13.50.157.24`,
         description: 'Production server',
       },
     ]
