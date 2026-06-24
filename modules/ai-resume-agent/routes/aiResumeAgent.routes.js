@@ -89,7 +89,7 @@ router.get("/", jwtChecker, aiResumeAgentController.getAgents);
  *       404:
  *         description: Agent not found
  */
-router.get("/:id", jwtChecker, creditsChecker, aiResumeAgentController.getAgentById);
+router.get("/:id", jwtChecker, aiResumeAgentController.getAgentById);
 
 /**
  * @openapi
@@ -185,7 +185,7 @@ router.delete("/:id", jwtChecker, aiResumeAgentController.deleteAgent);
  *       400:
  *         description: Invalid request
  */
-router.post("/:id/chat", jwtChecker, creditsChecker, aiResumeChatController.chat);
+router.post("/:id/chat", jwtChecker, aiResumeChatController.chat);
 
 /**
  * @openapi
@@ -211,7 +211,7 @@ router.post("/:id/chat", jwtChecker, creditsChecker, aiResumeChatController.chat
  */
 router.post(
     "/analysis/:documentId",
-    jwtChecker, creditsChecker,
+    jwtChecker,
     aiResumeAnalysisController.analyzeResume
 );
 
@@ -239,7 +239,7 @@ router.post(
  */
 router.get(
     "/analysis/:documentId",
-    jwtChecker, creditsChecker,
+    jwtChecker,
     aiResumeAnalysisController.getAnalysis
 );
 
@@ -267,7 +267,7 @@ router.get(
  */
 router.post(
     "/optimize/:documentId",
-    jwtChecker, creditsChecker,
+    jwtChecker,
     aiResumeOptimizationController.optimizeResume
 );
 
