@@ -1,11 +1,17 @@
 const agentService = require("../services/aiResumeAgent.service");
 
 exports.createAgent = async (req, res, next) => {
+    console.log(`Creating agent...`);
+    
+    console.log(`Body: ${JSON.stringify(req.body, null, 4)}`);
+
     try {
         const result = await agentService.createAgent(
             req.user.id,
             req.body
         );
+
+        console.log(`Created agent: ${JSON.stringify(result, null, 4)}`);
 
         res.status(201).json(result);
     } catch (error) {
