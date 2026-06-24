@@ -4,6 +4,7 @@ const openAIService = require("./openai.service");
 class AIResumeAgentService {
 
     async createAgent(userId, payload) {
+        console.log(`[AIResumeAgentService - createAgent] payload: ${JSON.stringify(payload, null, 4)}`);
         return prisma.aiResumeAgent.create({
             data: {
                 userId,
