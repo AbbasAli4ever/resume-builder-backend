@@ -4,10 +4,13 @@ exports.createAgent = async (req, res, next) => {
     console.log(`Creating agent...`);
     
     console.log(`Body: ${JSON.stringify(req.body, null, 4)}`);
+    
+    const userId = req.userId;
+    console.log(`User id: ${userId}`);
 
     try {
         const result = await agentService.createAgent(
-            req.user.id,
+            userId,
             req.body
         );
 
@@ -20,8 +23,13 @@ exports.createAgent = async (req, res, next) => {
 };
 
 exports.getAgents = async (req, res, next) => {
+    console.log(`Getting agents...`);
+
+    const userId = req.userId;
+    console.log(`User id: ${userId}`);
+
     try {
-        const result = await agentService.getAgents(req.user.id);
+        const result = await agentService.getAgents(userId);
 
         res.json(result);
     } catch (error) {
@@ -30,6 +38,10 @@ exports.getAgents = async (req, res, next) => {
 };
 
 exports.getAgentById = async (req, res, next) => {
+    console.log(`Getting agents by id...`);
+
+    const userId = req.userId;
+    console.log(`User id: ${userId}`);
     try {
         const result = await agentService.getAgentById(
             req.params.id
@@ -42,6 +54,10 @@ exports.getAgentById = async (req, res, next) => {
 };
 
 exports.updateAgent = async (req, res, next) => {
+    console.log(`Updating agents...`);
+
+    const userId = req.userId;
+    console.log(`User id: ${userId}`);
     try {
         const result = await agentService.updateAgent(
             req.params.id,
@@ -55,6 +71,10 @@ exports.updateAgent = async (req, res, next) => {
 };
 
 exports.deleteAgent = async (req, res, next) => {
+    console.log(`Deleting agents...`);
+
+    const userId = req.userId;
+    console.log(`User id: ${userId}`);
     try {
         await agentService.deleteAgent(req.params.id);
 
