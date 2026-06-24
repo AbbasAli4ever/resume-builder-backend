@@ -1,6 +1,9 @@
 const prisma = require('../../../prismaClient');
 const openAIService = require("./openai.service");
 
+console.log("AVAILABLE MODELS:");
+console.log(Object.keys(prisma));
+
 class AIResumeAgentService {
 
     async createAgent(userId, payload) {
