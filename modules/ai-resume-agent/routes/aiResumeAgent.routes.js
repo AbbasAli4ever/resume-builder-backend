@@ -9,12 +9,23 @@ const aiResumeOptimizationController = require("../controllers/aiResumeOptimizat
 const aiResumeChatController = require("../controllers/aiResumeChat.controller");
 
 const router = express.Router();
+
+// AI Resume Agent
 /**
  * @swagger
  * tags:
  *   - name: AI Resume Agent
  *     description: AI Resume Agent Management APIs
  */
+
+// AI Resume Chat
+/**
+ * @swagger
+ * tags:
+ *   - name: AI Resume Chat
+ *     description: AI Resume Chat APIs
+ */
+
 
 /**
  * @openapi
