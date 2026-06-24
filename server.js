@@ -100,6 +100,8 @@ app.use('/api/sections', sectionRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/me', meRoutes);
 
+// AI 
+
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
 
 const server = http.createServer(app);
