@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const sectionRoutes = require('./routes/sections');
 const documentRoutes = require('./routes/documents');
 const meRoutes = require('./routes/me');
+const aiResumeAgentRoutes = require('./modules/ai-resume-agent/routes/aiResumeAgent.routes');
 
 dotenv.config();
 
@@ -87,7 +88,7 @@ const swaggerOptions = {
       },
     },
   },
-  apis: ['./routes/*.js'],
+  apis: ['./routes/*.js', './modules/ai-resume-agent/routes/*.js'],
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
@@ -99,6 +100,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/sections', sectionRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/me', meRoutes);
+app.use('/api/ai-resume-agents', aiResumeAgentRoutes);
 
 // AI 
 
