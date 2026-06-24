@@ -48,7 +48,7 @@ const router = express.Router();
  *       401:
  *         description: Unauthorized
  */
-router.post("/", jwtChecker, creditsChecker, aiResumeAgentController.createAgent);
+router.post("/", jwtChecker, aiResumeAgentController.createAgent);
 
 /**
  * @openapi
