@@ -10,7 +10,7 @@ class OpenAIService {
 
         const response =
             await client.chat.completions.create({
-                model: "gpt-4o",
+                model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
                 messages,
                 temperature: 0.7
             });
