@@ -121,7 +121,7 @@ model AIConversation {
   agent       AIResumeAgent @relation(fields:[agentId], references:[id])
 
   role        String
-  content     String
+  content     Json
 
   createdAt   DateTime @default(now())
 }
