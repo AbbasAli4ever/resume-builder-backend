@@ -1,114 +1,28 @@
 const express = require("express");
 
+const jwtChecker = require('../../../middleware/jwtChecker');
+const creditsChecker = require('../../../middleware/creditsChecker');
+
 const aiResumeAgentController = require("../controllers/aiResumeAgent.controller");
 const aiResumeAnalysisController = require("../controllers/aiResumeAnalysis.controller");
 const aiResumeOptimizationController = require("../controllers/aiResumeOptimization.controller");
 const aiResumeChatController = require("../controllers/aiResumeChat.controller");
 
 const router = express.Router();
-
 /**
  * @swagger
  * tags:
- *   name: AI Resume Agent
- *   description: AI Resume Agent Management APIs
+ *   - name: AI Resume Agent
+ *     description: AI Resume Agent Management APIs
  */
 
 /**
- * @swagger
- * components:
- *   schemas:
- *     CreateAgentRequest:
- *       type: object
- *       required:
- *         - title
- *       properties:
- *         title:
- *           type: string
- *           example: Senior Software Engineer Resume Agent
- *         prompt:
- *           type: string
- *           example: You are an ATS optimization expert.
- *
- *     UpdateAgentRequest:
- *       type: object
- *       properties:
- *         title:
- *           type: string
- *         prompt:
- *           type: string
- *         status:
- *           type: string
- *           enum: [ACTIVE, INACTIVE]
- *
- *     ChatRequest:
- *       type: object
- *       required:
- *         - message
- *       properties:
- *         message:
- *           type: string
- *           example: Improve my ATS score for a Software Engineer role.
- *
- *     AgentResponse:
- *       type: object
- *       properties:
- *         id:
- *           type: string
- *         userId:
- *           type: string
- *         title:
- *           type: string
- *         prompt:
- *           type: string
- *         status:
- *           type: string
- *         createdAt:
- *           type: string
- *           format: date-time
- *         updatedAt:
- *           type: string
- *           format: date-time
- *
- *     AnalysisResponse:
- *       type: object
- *       properties:
- *         id:
- *           type: string
- *         documentId:
- *           type: string
- *         atsScore:
- *           type: integer
- *         grammarScore:
- *           type: integer
- *         keywordScore:
- *           type: integer
- *         impactScore:
- *           type: integer
- *         recommendations:
- *           type: array
- *           items:
- *             type: string
- *
- *     ChatResponse:
- *       type: object
- *       properties:
- *         response:
- *           type: string
- */
-
-/*
-|--------------------------------------------------------------------------
-| Agent CRUD
-|--------------------------------------------------------------------------
-*/
-
-/**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents:
  *   post:
- *     summary: Create AI Resume Agent
- *     tags: [AI Resume Agent]
+ *     summary: Create a new AI Resume Agent
+ *     tags:
+ *       - AI Resume Agent
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -116,37 +30,50 @@ const router = express.Router();
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/CreateAgentRequest'
+ *             type: object
+ *             required:
+ *               - title
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 example: Resume Improvement Agent
+ *               prompt:
+ *                 type: string
+ *                 example: You are a professional ATS resume optimization expert.
  *     responses:
  *       201:
- *         description: Agent created successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/AgentResponse'
+ *         description: AI Resume Agent created successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
  */
-router.post("/", aiResumeAgentController.createAgent);
+router.post("/", jwtChecker, creditsChecker, aiResumeAgentController.createAgent);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents:
  *   get:
- *     summary: Get All AI Resume Agents
- *     tags: [AI Resume Agent]
+ *     summary: Get all AI Resume Agents for authenticated user
+ *     tags:
+ *       - AI Resume Agent
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
  *         description: List of AI Resume Agents
+ *       401:
+ *         description: Unauthorized
  */
-router.get("/", aiResumeAgentController.getAgents);
+router.get("/", jwtChecker, creditsChecker, aiResumeAgentController.getAgents);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents/{id}:
  *   get:
- *     summary: Get AI Resume Agent By Id
- *     tags: [AI Resume Agent]
+ *     summary: Get AI Resume Agent details
+ *     tags:
+ *       - AI Resume Agent
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -155,18 +82,22 @@ router.get("/", aiResumeAgentController.getAgents);
  *         required: true
  *         schema:
  *           type: string
+ *         description: AI Resume Agent ID
  *     responses:
  *       200:
- *         description: Agent details retrieved successfully
+ *         description: AI Resume Agent details
+ *       404:
+ *         description: Agent not found
  */
-router.get("/:id", aiResumeAgentController.getAgentById);
+router.get("/:id", jwtChecker, creditsChecker, aiResumeAgentController.getAgentById);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents/{id}:
  *   put:
  *     summary: Update AI Resume Agent
- *     tags: [AI Resume Agent]
+ *     tags:
+ *       - AI Resume Agent
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -180,19 +111,30 @@ router.get("/:id", aiResumeAgentController.getAgentById);
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/UpdateAgentRequest'
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               prompt:
+ *                 type: string
+ *               status:
+ *                 type: string
+ *                 example: ACTIVE
  *     responses:
  *       200:
- *         description: Agent updated successfully
+ *         description: AI Resume Agent updated
+ *       404:
+ *         description: Agent not found
  */
-router.put("/:id", aiResumeAgentController.updateAgent);
+router.put("/:id", jwtChecker, creditsChecker, aiResumeAgentController.updateAgent);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents/{id}:
  *   delete:
  *     summary: Delete AI Resume Agent
- *     tags: [AI Resume Agent]
+ *     tags:
+ *       - AI Resume Agent
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -203,22 +145,19 @@ router.put("/:id", aiResumeAgentController.updateAgent);
  *           type: string
  *     responses:
  *       200:
- *         description: Agent deleted successfully
+ *         description: AI Resume Agent deleted
+ *       404:
+ *         description: Agent not found
  */
-router.delete("/:id", aiResumeAgentController.deleteAgent);
-
-/*
-|--------------------------------------------------------------------------
-| Chat
-|--------------------------------------------------------------------------
-*/
+router.delete("/:id", jwtChecker, aiResumeAgentController.deleteAgent);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents/{id}/chat:
  *   post:
- *     summary: Chat With AI Resume Agent
- *     tags: [AI Resume Agent]
+ *     summary: Chat with AI Resume Agent
+ *     tags:
+ *       - AI Resume Chat
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -227,34 +166,34 @@ router.delete("/:id", aiResumeAgentController.deleteAgent);
  *         required: true
  *         schema:
  *           type: string
+ *         description: Agent ID
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/ChatRequest'
+ *             type: object
+ *             required:
+ *               - message
+ *             properties:
+ *               message:
+ *                 type: string
+ *                 example: Improve my resume for a Senior Software Engineer role.
  *     responses:
  *       200:
  *         description: AI response generated successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ChatResponse'
+ *       400:
+ *         description: Invalid request
  */
-router.post("/:id/chat", aiResumeChatController.chat);
-
-/*
-|--------------------------------------------------------------------------
-| Resume Analysis
-|--------------------------------------------------------------------------
-*/
+router.post("/:id/chat", jwtChecker, creditsChecker, aiResumeChatController.chat);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents/analysis/{documentId}:
  *   post:
- *     summary: Analyze Resume Using AI
- *     tags: [AI Resume Analysis]
+ *     summary: Analyze Resume using AI
+ *     tags:
+ *       - Resume Analysis
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -263,22 +202,26 @@ router.post("/:id/chat", aiResumeChatController.chat);
  *         required: true
  *         schema:
  *           type: string
+ *         description: Resume Document ID
  *     responses:
  *       200:
  *         description: Resume analyzed successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/AnalysisResponse'
+ *       404:
+ *         description: Document not found
  */
-router.post("/analysis/:documentId", aiResumeAnalysisController.analyzeResume);
+router.post(
+    "/analysis/:documentId",
+    jwtChecker, creditsChecker,
+    aiResumeAnalysisController.analyzeResume
+);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents/analysis/{documentId}:
  *   get:
- *     summary: Get Resume Analysis
- *     tags: [AI Resume Analysis]
+ *     summary: Get latest Resume Analysis
+ *     tags:
+ *       - Resume Analysis
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -287,24 +230,26 @@ router.post("/analysis/:documentId", aiResumeAnalysisController.analyzeResume);
  *         required: true
  *         schema:
  *           type: string
+ *         description: Resume Document ID
  *     responses:
  *       200:
- *         description: Resume analysis fetched successfully
+ *         description: Resume analysis retrieved
+ *       404:
+ *         description: Analysis not found
  */
-router.get("/analysis/:documentId", aiResumeAnalysisController.getAnalysis);
-
-/*
-|--------------------------------------------------------------------------
-| Resume Optimization
-|--------------------------------------------------------------------------
-*/
+router.get(
+    "/analysis/:documentId",
+    jwtChecker, creditsChecker,
+    aiResumeAnalysisController.getAnalysis
+);
 
 /**
- * @swagger
+ * @openapi
  * /api/ai-resume-agents/optimize/{documentId}:
  *   post:
- *     summary: Optimize Resume Using AI
- *     tags: [AI Resume Optimization]
+ *     summary: Optimize Resume using AI
+ *     tags:
+ *       - Resume Optimization
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -313,12 +258,16 @@ router.get("/analysis/:documentId", aiResumeAnalysisController.getAnalysis);
  *         required: true
  *         schema:
  *           type: string
+ *         description: Resume Document ID
  *     responses:
  *       200:
  *         description: Resume optimized successfully
+ *       404:
+ *         description: Document not found
  */
 router.post(
     "/optimize/:documentId",
+    jwtChecker, creditsChecker,
     aiResumeOptimizationController.optimizeResume
 );
 
