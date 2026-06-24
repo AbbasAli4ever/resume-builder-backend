@@ -8,7 +8,7 @@ class AIResumeAgentService {
 
     async createAgent(userId, payload) {
         console.log(`[AIResumeAgentService - createAgent] payload: ${JSON.stringify(payload, null, 4)}`);
-        return prisma.aiResumeAgent.create({
+        return prisma.aIResumeAgent.create({
             data: {
                 userId,
                 title: payload.title,
@@ -18,7 +18,7 @@ class AIResumeAgentService {
     }
 
     async getAgents(userId) {
-        return prisma.aiResumeAgent.findMany({
+        return prisma.aIResumeAgent.findMany({
             where: { userId },
             orderBy: {
                 createdAt: "desc"
@@ -27,7 +27,7 @@ class AIResumeAgentService {
     }
 
     async getAgentById(id) {
-        return prisma.aiResumeAgent.findUnique({
+        return prisma.aIResumeAgent.findUnique({
             where: { id },
             include: {
                 conversations: true
@@ -36,21 +36,21 @@ class AIResumeAgentService {
     }
 
     async updateAgent(id, payload) {
-        return prisma.aiResumeAgent.update({
+        return prisma.aIResumeAgent.update({
             where: { id },
             data: payload
         });
     }
 
     async deleteAgent(id) {
-        return prisma.aiResumeAgent.delete({
+        return prisma.aIResumeAgent.delete({
             where: { id }
         });
     }
 
     async chat(agentId, message) {
 
-        const agent = await prisma.aiResumeAgent.findUnique({
+        const agent = await prisma.aIResumeAgent.findUnique({
             where: { id: agentId }
         });
 
