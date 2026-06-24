@@ -65,7 +65,7 @@ router.post("/", jwtChecker, aiResumeAgentController.createAgent);
  *       401:
  *         description: Unauthorized
  */
-router.get("/", jwtChecker, creditsChecker, aiResumeAgentController.getAgents);
+router.get("/", jwtChecker, aiResumeAgentController.getAgents);
 
 /**
  * @openapi
