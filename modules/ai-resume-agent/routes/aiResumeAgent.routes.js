@@ -7,6 +7,8 @@ const aiResumeAgentController = require("../controllers/aiResumeAgent.controller
 const aiResumeAnalysisController = require("../controllers/aiResumeAnalysis.controller");
 const aiResumeOptimizationController = require("../controllers/aiResumeOptimization.controller");
 const aiResumeChatController = require("../controllers/aiResumeChat.controller");
+const aiResumeStreamController = require("../controllers/aiResumeStream.controller");
+
 
 const router = express.Router();
 
@@ -280,6 +282,179 @@ router.post(
     "/optimize/:documentId",
     jwtChecker,
     aiResumeOptimizationController.optimizeResume
+);
+
+
+/*
+|--------------------------------------------------------------------------
+| Streaming APIs
+|--------------------------------------------------------------------------
+*/
+/**
+ * @openapi
+ * /api/ai-resume-agents/{id}/chat/stream:
+ *   post:
+ *     summary: Stream chat with AI Resume Agent
+ *     tags:
+ *       - AI Resume Chat
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Agent ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - message
+ *             properties:
+ *               message:
+ *                 type: string
+ *                 example: Improve my resume for a Senior Software Engineer role.
+ *     responses:
+ *       200:
+ *         description: AI response generated successfully
+ *       400:
+ *         description: Invalid request
+ *       404:
+ *         description: Agent not found
+ *       500:
+ *         description: Internal server error
+ *       503:
+ *         description: Service unavailable
+ */
+router.post(
+    "/:id/chat/stream",
+    jwtChecker,
+    aiResumeStreamController.streamChat
+);
+
+/**
+ * @openapi
+ * /api/ai-resume-agents/analysis/{documentId}/stream:
+ *   post:
+ *     summary: Stream Resume Analysis
+ *     tags:
+ *       - Resume Analysis
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: documentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Resume Document ID
+ *     responses:
+ *       200:
+ *         description: Resume analyzed successfully
+ *       404:
+ *         description: Document not found
+ *       500:
+ *         description: Internal server error
+ *       503:
+ *         description: Service unavailable
+ */
+router.post(
+    "/analysis/:documentId/stream",
+    jwtChecker,
+    aiResumeStreamController.streamAnalysis
+);
+
+/**
+ * @openapi
+ * /api/ai-resume-agents/optimize/{documentId}/stream:
+ *   post:
+ *     summary: Stream Resume Optimization
+ *     tags:
+ *       - Resume Optimization
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: documentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Resume Document ID
+ *     responses:
+ *       200:
+ *         description: Resume optimized successfully
+ *       404:
+ *         description: Document not found
+ *       500:
+ *         description: Internal server error
+ *       503:
+ *         description: Service unavailable
+ */
+router.post(
+    "/optimize/:documentId/stream",
+    jwtChecker,
+    aiResumeStreamController.streamOptimization
+);
+
+/**
+ * @openapi
+ * /api/ai-resume-agents/generate/stream:
+ *   post:
+ *     summary: Stream Resume Generation
+ *     tags:
+ *       - Resume Generation
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Resume generated successfully
+ *       404:
+ *         description: Document not found
+ *       500:
+ *         description: Internal server error
+ *       503:
+ *         description: Service unavailable
+ */
+router.post(
+    "/generate/stream",
+    jwtChecker,
+    aiResumeStreamController.streamGeneration
+);
+
+/**
+ * @openapi
+ * /api/ai-resume-agents/target-resume/{documentId}/stream:
+ *   post:
+ *     summary: Stream Target Resume
+ *     tags:
+ *       - Resume Generation
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: documentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Resume Document ID
+ *     responses:
+ *       200:
+ *         description: Resume generated successfully
+ *       404:
+ *         description: Document not found
+ *       500:
+ *         description: Internal server error
+ *       503:
+ *         description: Service unavailable
+ */
+router.post(
+    "/target-resume/:documentId/stream",
+    jwtChecker,
+    aiResumeStreamController.streamTargetResume
 );
 
 module.exports = router;
