@@ -2,7 +2,7 @@ const agentService = require("../services/aiResumeAgent.service");
 const {
     SyntaxilitYAPIResponseManager,
     PaginationHelper
-} = require("syntaxility-api-response-manager");
+} = require("../../../syntaxility-api-response-manager");
 
 
 exports.createAgent = async (req, res, next) => {
