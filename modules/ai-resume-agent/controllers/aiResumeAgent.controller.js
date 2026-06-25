@@ -34,15 +34,26 @@ exports.createAgent = async (req, res, next) => {
 };
 
 exports.getAgents = async (req, res, next) => {
-    console.log(`Getting agents...`);
 
     const userId = req.userId;
-    console.log(`User id: ${userId}`);
 
     try {
+        const { page, limit, skip } = PaginationHelper.getPaginationParams(req);
+
         const result = await agentService.getAgents(userId);
 
-        res.json(result);
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            result.length,
+            page,
+            limit
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            result
+        );
     } catch (error) {
         next(error);
     }
