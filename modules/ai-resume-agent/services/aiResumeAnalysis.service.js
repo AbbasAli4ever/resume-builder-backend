@@ -40,14 +40,36 @@ class ResumeAnalysisService {
             JSON.stringify(analysis, null, 2)
         );
 
-        return prisma.resumeAnalysis.create({
+        const scoresSection = analysis.content.find(
+            item => item.title === "Scores"
+        );
+
+        const recommendationSection = analysis.content.find(
+            item => item.type === "recommendation"
+        );
+
+        const text = scoresSection?.text || "";
+
+        const ats =
+            Number(text.match(/ATS Score:\s*(\d+)/)?.[1]);
+
+        const grammar =
+            Number(text.match(/Grammar Score:\s*(\d+)/)?.[1]);
+
+        const keyword =
+            Number(text.match(/Keyword Score:\s*(\d+)/)?.[1]);
+
+        const impact =
+            Number(text.match(/Impact Score:\s*(\d+)/)?.[1]);
+
+        await prisma.resumeAnalysis.create({
             data: {
                 documentId,
-                atsScore: analysis.atsScore,
-                grammarScore: analysis.grammarScore,
-                keywordScore: analysis.keywordScore,
-                impactScore: analysis.impactScore,
-                recommendations: analysis.recommendations
+                atsScore: ats,
+                grammarScore: grammar,
+                keywordScore: keyword,
+                impactScore: impact,
+                recommendations: recommendationSection?.items || []
             }
         });
     }
