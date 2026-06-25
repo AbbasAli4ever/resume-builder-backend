@@ -36,11 +36,11 @@ const router = express.Router();
  *     description: Resume Generation APIs
  */
 
-// Stream Resume Analysis
+// Resume Analysis
 /**
  * @swagger
  * tags:
- *   - name: Stream Resume Analysis
+ *   - name: Resume Analysis
  *     description: Stream Resume Analysis APIs
  */
 
