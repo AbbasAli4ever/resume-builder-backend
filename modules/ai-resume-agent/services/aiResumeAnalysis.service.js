@@ -39,11 +39,15 @@ class ResumeAnalysisService {
             "[ResumeAnalysisService - analyze] analysis:",
             JSON.stringify(analysis, null, 2)
         );
-        
+
         return prisma.resumeAnalysis.create({
             data: {
                 documentId,
-                ...analysis
+                atsScore: analysis.atsScore,
+                grammarScore: analysis.grammarScore,
+                keywordScore: analysis.keywordScore,
+                impactScore: analysis.impactScore,
+                recommendations: analysis.recommendations
             }
         });
     }
