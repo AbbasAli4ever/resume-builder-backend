@@ -36,6 +36,14 @@ const router = express.Router();
  *     description: Resume Generation APIs
  */
 
+// Stream Resume Analysis
+/**
+ * @swagger
+ * tags:
+ *   - name: Stream Resume Analysis
+ *     description: Stream Resume Analysis APIs
+ */
+
 
 /**
  * @openapi
