@@ -28,20 +28,18 @@ class ResumeAnalysisService {
             }
         `;
 
-        const result =
-            await openAIService.chat([
-                {
-                    role: "user",
-                    content: prompt
-                }
-            ]);
-            
-        console.log(`[ResumeAnalysisService - analyze] result: ${result}`);
+        const analysis = await openAIService.chat([
+            {
+                role: "user",
+                content: prompt
+            }
+        ]);
 
-        const analysis = JSON.parse(result);
-
-        console.log(`[ResumeAnalysisService - analyze] analysis: ${JSON.stringify(analysis)}`);
-
+        console.log(
+            "[ResumeAnalysisService - analyze] analysis:",
+            JSON.stringify(analysis, null, 2)
+        );
+        
         return prisma.resumeAnalysis.create({
             data: {
                 documentId,
