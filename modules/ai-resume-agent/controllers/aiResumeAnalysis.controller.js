@@ -1,4 +1,5 @@
 const analysisService = require("../services/aiResumeAnalysis.service");
+const {PaginationHelper, SyntaxilitYAPIResponseManager} = require("../../../syntaxility-api-response-manager");
 
 exports.analyzeResume = async (req, res, next) => {
     try {
@@ -6,7 +7,18 @@ exports.analyzeResume = async (req, res, next) => {
             req.params.documentId
         );
 
-        res.json(result);
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "Resume analyzed successfully",
+        );
     } catch (error) {
         next(error);
     }
@@ -18,7 +30,18 @@ exports.getAnalysis = async (req, res, next) => {
             req.params.documentId
         );
 
-        res.json(result);
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "Resume analyzed successfully",
+        );
     } catch (error) {
         next(error);
     }

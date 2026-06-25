@@ -5,25 +5,28 @@ class ResumeAnalysisService {
 
     async analyze(documentId) {
 
-        const document =
-            await prisma.document.findUnique({
-                where: { id: documentId }
-            });
+        const document = await prisma.document.findUnique({
+            where: { id: documentId }
+        });
+
+        if (!document) {
+            throw new Error(`Document '${documentId}' not found.`);
+        }
 
         const prompt = `
-Analyze this resume.
+            Analyze this resume.
 
-${JSON.stringify(document.content)}
+            ${JSON.stringify(document.content)}
 
-Return JSON:
-{
- atsScore,
- grammarScore,
- keywordScore,
- impactScore,
- recommendations
-}
-`;
+            Return JSON:
+            {
+                atsScore,
+                grammarScore,
+                keywordScore,
+                impactScore,
+                recommendations
+            }
+        `;
 
         const result =
             await openAIService.chat([
