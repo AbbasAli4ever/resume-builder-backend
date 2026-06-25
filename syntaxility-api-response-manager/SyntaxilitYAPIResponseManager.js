@@ -213,4 +213,4 @@ const SyntaxilitYAPIResponseManager = {
     }
 };
 
-export default SyntaxilitYAPIResponseManager;
+module.exports = SyntaxilitYAPIResponseManager;
