@@ -28,6 +28,14 @@ const router = express.Router();
  *     description: AI Resume Chat APIs
  */
 
+// Resume Generation
+/**
+ * @swagger
+ * tags:
+ *   - name: Resume Generation
+ *     description: Resume Generation APIs
+ */
+
 
 /**
  * @openapi
