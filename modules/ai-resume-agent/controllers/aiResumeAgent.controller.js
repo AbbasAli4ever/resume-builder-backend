@@ -60,49 +60,73 @@ exports.getAgents = async (req, res, next) => {
 };
 
 exports.getAgentById = async (req, res, next) => {
-    console.log(`Getting agents by id...`);
-
     const userId = req.userId;
-    console.log(`User id: ${userId}`);
     try {
+        const { page, limit, skip } = PaginationHelper.getPaginationParams(req);
+
         const result = await agentService.getAgentById(
             req.params.id
         );
 
-        res.json(result);
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            result.length,
+            page,
+            limit
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "Agent details fetched successfully",
+        );
     } catch (error) {
         next(error);
     }
 };
 
 exports.updateAgent = async (req, res, next) => {
-    console.log(`Updating agents...`);
-
     const userId = req.userId;
-    console.log(`User id: ${userId}`);
     try {
         const result = await agentService.updateAgent(
             req.params.id,
             req.body
         );
 
-        res.json(result);
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "Agent updated successfully",
+        );
     } catch (error) {
         next(error);
     }
 };
 
 exports.deleteAgent = async (req, res, next) => {
-    console.log(`Deleting agents...`);
-
     const userId = req.userId;
-    console.log(`User id: ${userId}`);
     try {
-        await agentService.deleteAgent(req.params.id);
+        const result = await agentService.deleteAgent(req.params.id);
 
-        res.json({
-            success: true
-        });
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "Agent deleted successfully",
+        );
     } catch (error) {
         next(error);
     }
