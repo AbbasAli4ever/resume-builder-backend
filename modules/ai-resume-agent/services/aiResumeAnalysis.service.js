@@ -35,8 +35,12 @@ class ResumeAnalysisService {
                     content: prompt
                 }
             ]);
+            
+        console.log(`[ResumeAnalysisService - analyze] result: ${result}`);
 
         const analysis = JSON.parse(result);
+
+        console.log(`[ResumeAnalysisService - analyze] analysis: ${JSON.stringify(analysis)}`);
 
         return prisma.resumeAnalysis.create({
             data: {
