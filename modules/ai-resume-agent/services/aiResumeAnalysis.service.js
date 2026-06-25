@@ -35,11 +35,6 @@ class ResumeAnalysisService {
             }
         ]);
 
-        console.log(
-            "[ResumeAnalysisService - analyze] analysis:",
-            JSON.stringify(analysis, null, 2)
-        );
-
         const scoresSection = analysis.content.find(
             item => item.title === "Scores"
         );
@@ -62,7 +57,7 @@ class ResumeAnalysisService {
         const impact =
             Number(text.match(/Impact Score:\s*(\d+)/)?.[1]);
 
-        await prisma.resumeAnalysis.create({
+        const metadata = await prisma.resumeAnalysis.create({
             data: {
                 documentId,
                 atsScore: ats,
@@ -72,6 +67,8 @@ class ResumeAnalysisService {
                 recommendations: recommendationSection?.items || []
             }
         });
+
+        return metadata;
     }
 
     async getAnalysis(documentId) {

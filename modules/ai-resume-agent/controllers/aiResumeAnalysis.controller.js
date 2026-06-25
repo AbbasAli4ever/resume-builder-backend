@@ -7,6 +7,11 @@ exports.analyzeResume = async (req, res, next) => {
             req.params.documentId
         );
 
+        console.log(
+            "[exports.analyzeResume - analyze] result:",
+            JSON.stringify(result, null, 2)
+        );
+
         const metadata = PaginationHelper.buildPaginationResponse(
             result,
             1,
