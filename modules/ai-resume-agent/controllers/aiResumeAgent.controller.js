@@ -52,7 +52,7 @@ exports.getAgents = async (req, res, next) => {
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
             metadata,
-            result
+            "Agents fetched successfully",
         );
     } catch (error) {
         next(error);
