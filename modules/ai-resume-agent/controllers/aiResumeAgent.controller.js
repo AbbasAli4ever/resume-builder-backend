@@ -1,22 +1,33 @@
 const agentService = require("../services/aiResumeAgent.service");
+import {
+    SyntaxilitYAPIResponseManager,
+    PaginationHelper
+} from "syntaxility-api-response-manager";
+
 
 exports.createAgent = async (req, res, next) => {
-    console.log(`Creating agent...`);
-    
-    console.log(`Body: ${JSON.stringify(req.body, null, 4)}`);
     
     const userId = req.userId;
-    console.log(`User id: ${userId}`);
 
     try {
+
         const result = await agentService.createAgent(
             userId,
             req.body
         );
 
-        console.log(`Created agent: ${JSON.stringify(result, null, 4)}`);
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
 
-        res.status(201).json(result);
+        return SyntaxilitYAPIResponseManager.HTTP_201_CREATED(
+            res,
+            metadata,
+            "Agent created successfully"
+        );
     } catch (error) {
         next(error);
     }
