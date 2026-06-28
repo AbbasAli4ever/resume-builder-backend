@@ -1,0 +1,95 @@
+const resumeService = require("../services/aiInterviewResume.service");
+
+const {
+    SyntaxilitYAPIResponseManager
+} = require("../../../syntaxility-api-response-manager");
+
+/*
+|--------------------------------------------------------------------------
+| Assign Resume
+|--------------------------------------------------------------------------
+*/
+
+exports.assignResume = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const { resumeId } = req.body;
+
+        const result = await resumeService.assignResume(
+            userId,
+            req.params.id,
+            resumeId
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            result,
+            "Resume assigned successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
+
+/*
+|--------------------------------------------------------------------------
+| Get Selected Resume
+|--------------------------------------------------------------------------
+*/
+
+exports.getResume = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await resumeService.getResume(
+            userId,
+            req.params.id
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            result,
+            "Resume fetched successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
+
+/*
+|--------------------------------------------------------------------------
+| Remove Resume
+|--------------------------------------------------------------------------
+*/
+
+exports.removeResume = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await resumeService.removeResume(
+            userId,
+            req.params.id
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            result,
+            "Resume removed successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};

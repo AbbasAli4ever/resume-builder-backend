@@ -23,6 +23,7 @@ model User {
   sections            Section[]
   documents           Document[]
   aiResumeAgents      AIResumeAgent[]
+  interviews          AIInterview[]
 }
 
 
@@ -155,3 +156,168 @@ model ResumeTarget {
 
   createdAt      DateTime @default(now())
 }
+
+
+// ==============================
+// AI INTERVIEW
+// ==============================
+
+enum InterviewStatus {
+  DRAFT
+  RESUME_SELECTED
+  JOB_SELECTED
+  READY
+  STARTED
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum InterviewDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum InterviewType {
+  HR
+  TECHNICAL
+  BEHAVIORAL
+  MIXED
+}
+
+model AIInterview {
+
+  id String @id @default(uuid())
+
+  userId String
+  user User @relation(fields:[userId], references:[id])
+
+  title String?
+
+  status InterviewStatus @default(DRAFT)
+
+  difficulty InterviewDifficulty @default(MEDIUM)
+
+  interviewType InterviewType @default(MIXED)
+
+  duration Int?
+
+  totalQuestions Int?
+
+  resumeId String?
+
+  resume Document? @relation(fields:[resumeId], references:[id])
+
+  startedAt DateTime?
+
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  job AIInterviewJob?
+
+  questions AIInterviewQuestion[]
+
+  answers AIInterviewAnswer[]
+
+  result AIInterviewResult?
+
+}
+
+model AIInterviewJob {
+
+  id String @id @default(uuid())
+
+  interviewId String @unique
+
+  interview AIInterview @relation(fields:[interviewId], references:[id])
+
+  companyName String?
+
+  jobTitle String
+
+  location String?
+
+  employmentType String?
+
+  jobDescription String
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+}
+
+model AIInterviewQuestion {
+
+  id String @id @default(uuid())
+
+  interviewId String
+
+  interview AIInterview @relation(fields:[interviewId], references:[id])
+
+  question String
+
+  expectedAnswer Json?
+
+  order Int
+
+  createdAt DateTime @default(now())
+
+}
+
+model AIInterviewAnswer {
+
+  id String @id @default(uuid())
+
+  interviewId String
+
+  interview AIInterview @relation(fields:[interviewId], references:[id])
+
+  questionId String
+
+  question AIInterviewQuestion @relation(fields:[questionId], references:[id])
+
+  answer Json?
+
+  duration Int?
+
+  score Float?
+
+  createdAt DateTime @default(now())
+
+}
+
+model AIInterviewResult {
+
+  id String @id @default(uuid())
+
+  interviewId String @unique
+
+  interview AIInterview @relation(fields:[interviewId], references:[id])
+
+  overallScore Float?
+
+  communication Float?
+
+  technical Float?
+
+  confidence Float?
+
+  grammar Float?
+
+  recommendation Json?
+
+  strengths Json?
+
+  weaknesses Json?
+
+  createdAt DateTime @default(now())
+
+}
+
+
+
