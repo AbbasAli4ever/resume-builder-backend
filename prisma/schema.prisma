@@ -8,16 +8,16 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  fullName     String
-  email        String   @unique
-  password     String?
-  is_verifyed  Boolean  @default(false)
-  refreshToken String?
-  freeTrials   Int      @default(3)
-  subscriptions Boolean @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(uuid())
+  fullName      String
+  email         String   @unique
+  password      String?
+  is_verifyed   Boolean  @default(false)
+  refreshToken  String?
+  freeTrials    Int      @default(3)
+  subscriptions Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   subscriptionRecords Subscription[]
   sections            Section[]
@@ -26,21 +26,22 @@ model User {
   interviews          AIInterview[]
 }
 
-
 model Resend {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  tries        Int      @default(0)
+  id           String    @id @default(uuid())
+  email        String    @unique
+  tries        Int       @default(0)
   lastResendAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
+
 model VerificationCode {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   email     String
   codeHash  String
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
   expiresAt DateTime?
+
   @@index([email])
 }
 
@@ -57,12 +58,12 @@ enum DocumentType {
 }
 
 model Section {
-  id        String   @id @default(uuid())
+  id        String     @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  user      User       @relation(fields: [userId], references: [id])
   name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
   documents Document[]
 }
 
@@ -83,6 +84,7 @@ model Document {
   updatedAt      DateTime     @updatedAt
 
   resumeAnalysis ResumeAnalysis[]
+  interviews     AIInterview[]
 }
 
 model Subscription {
@@ -97,66 +99,64 @@ model Subscription {
   updatedAt  DateTime @updatedAt
 }
 
-
 // ==============================
 // AI Resume Agent
 // ==============================
 model AIResumeAgent {
-  id            String   @id @default(uuid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id])
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
 
-  title         String
-  prompt        String?
-  status        String   @default("ACTIVE")
+  title  String
+  prompt String?
+  status String  @default("ACTIVE")
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   conversations AIConversation[]
 }
 
 model AIConversation {
-  id          String   @id @default(uuid())
-  agentId     String
-  agent       AIResumeAgent @relation(fields:[agentId], references:[id])
+  id      String        @id @default(uuid())
+  agentId String
+  agent   AIResumeAgent @relation(fields: [agentId], references: [id])
 
-  role        String
-  content     Json
+  role    String
+  content Json
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
 }
 
 model ResumeAnalysis {
-  id              String @id @default(uuid())
+  id String @id @default(uuid())
 
-  documentId      String
-  document        Document @relation(fields:[documentId], references:[id])
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id])
 
-  atsScore        Int?
-  grammarScore    Int?
-  keywordScore    Int?
-  impactScore     Int?
+  atsScore     Int?
+  grammarScore Int?
+  keywordScore Int?
+  impactScore  Int?
 
   recommendations Json?
 
-  createdAt       DateTime @default(now())
+  createdAt DateTime @default(now())
 }
 
 model ResumeTarget {
-  id             String @id @default(uuid())
+  id String @id @default(uuid())
 
-  documentId     String
-  jobTitle       String
-  companyName    String?
+  documentId  String
+  jobTitle    String
+  companyName String?
 
   jobDescription String
 
-  generatedData  Json?
+  generatedData Json?
 
-  createdAt      DateTime @default(now())
+  createdAt DateTime @default(now())
 }
-
 
 // ==============================
 // AI INTERVIEW
@@ -187,11 +187,10 @@ enum InterviewType {
 }
 
 model AIInterview {
-
   id String @id @default(uuid())
 
   userId String
-  user User @relation(fields:[userId], references:[id])
+  user   User   @relation(fields: [userId], references: [id])
 
   title String?
 
@@ -207,7 +206,7 @@ model AIInterview {
 
   resumeId String?
 
-  resume Document? @relation(fields:[resumeId], references:[id])
+  resume Document? @relation(fields: [resumeId], references: [id])
 
   startedAt DateTime?
 
@@ -224,16 +223,14 @@ model AIInterview {
   answers AIInterviewAnswer[]
 
   result AIInterviewResult?
-
 }
 
 model AIInterviewJob {
-
   id String @id @default(uuid())
 
   interviewId String @unique
 
-  interview AIInterview @relation(fields:[interviewId], references:[id])
+  interview AIInterview @relation(fields: [interviewId], references: [id])
 
   companyName String?
 
@@ -248,16 +245,14 @@ model AIInterviewJob {
   createdAt DateTime @default(now())
 
   updatedAt DateTime @updatedAt
-
 }
 
 model AIInterviewQuestion {
-
   id String @id @default(uuid())
 
   interviewId String
 
-  interview AIInterview @relation(fields:[interviewId], references:[id])
+  interview AIInterview @relation(fields: [interviewId], references: [id])
 
   question String
 
@@ -267,19 +262,19 @@ model AIInterviewQuestion {
 
   createdAt DateTime @default(now())
 
+  answers AIInterviewAnswer[]
 }
 
 model AIInterviewAnswer {
-
   id String @id @default(uuid())
 
   interviewId String
 
-  interview AIInterview @relation(fields:[interviewId], references:[id])
+  interview AIInterview @relation(fields: [interviewId], references: [id])
 
   questionId String
 
-  question AIInterviewQuestion @relation(fields:[questionId], references:[id])
+  question AIInterviewQuestion @relation(fields: [questionId], references: [id])
 
   answer Json?
 
@@ -288,16 +283,14 @@ model AIInterviewAnswer {
   score Float?
 
   createdAt DateTime @default(now())
-
 }
 
 model AIInterviewResult {
-
   id String @id @default(uuid())
 
   interviewId String @unique
 
-  interview AIInterview @relation(fields:[interviewId], references:[id])
+  interview AIInterview @relation(fields: [interviewId], references: [id])
 
   overallScore Float?
 
@@ -316,8 +309,4 @@ model AIInterviewResult {
   weaknesses Json?
 
   createdAt DateTime @default(now())
-
 }
-
-
-
