@@ -11,6 +11,7 @@ const sectionRoutes = require('./routes/sections');
 const documentRoutes = require('./routes/documents');
 const meRoutes = require('./routes/me');
 const aiResumeAgentRoutes = require('./modules/ai-resume-agent/routes/aiResumeAgent.routes');
+const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.routes');
 
 dotenv.config();
 
@@ -101,6 +102,7 @@ app.use('/api/sections', sectionRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/me', meRoutes);
 app.use('/api/ai-resume-agents', aiResumeAgentRoutes);
+app.use('/api/ai-interviews', aiInterviewRoutes);
 
 // AI 
 

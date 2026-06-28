@@ -8,7 +8,7 @@ const aiInterviewResumeController = require("../controllers/aiInterviewResume.co
 const aiInterviewJobController = require("../controllers/aiInterviewJob.controller");
 const aiInterviewQuestionController = require("../controllers/aiInterviewQuestion.controller");
 const aiInterviewAnswerController = require("../controllers/aiInterviewAnswer.controller");
-
+const aiInterviewResultController = require("../controllers/aiInterviewResult.controller");
 
 const router = express.Router();
 
@@ -804,6 +804,204 @@ router.get(
     aiInterviewAnswerController.getInterviewProgress
 );
 
+// ++++++++++++++++++++++++++++++++++++++++
+/**
+ * @swagger
+ * tags:
+ *   - name: AI Interview Results
+ *     description: AI Interview Result & Summary APIs
+ */
+
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/result:
+ *   post:
+ *     summary: Create Interview Result
+ *     tags:
+ *       - AI Interview Results
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               overallScore:
+ *                 type: number
+ *                 example: 87
+ *               communication:
+ *                 type: number
+ *                 example: 85
+ *               technical:
+ *                 type: number
+ *                 example: 91
+ *               confidence:
+ *                 type: number
+ *                 example: 80
+ *               grammar:
+ *                 type: number
+ *                 example: 89
+ *               recommendation:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               strengths:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               weaknesses:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       201:
+ *         description: Interview result created successfully
+ */
+router.post(
+    "/:id/result",
+    jwtChecker,
+    aiInterviewResultController.createResult
+);
+
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/result:
+ *   get:
+ *     summary: Get Interview Result
+ *     tags:
+ *       - AI Interview Results
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Interview result fetched successfully
+ */
+router.get(
+    "/:id/result",
+    jwtChecker,
+    aiInterviewResultController.getResult
+);
+
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/result:
+ *   put:
+ *     summary: Update Interview Result
+ *     tags:
+ *       - AI Interview Results
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               overallScore:
+ *                 type: number
+ *               communication:
+ *                 type: number
+ *               technical:
+ *                 type: number
+ *               confidence:
+ *                 type: number
+ *               grammar:
+ *                 type: number
+ *               recommendation:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               strengths:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               weaknesses:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       200:
+ *         description: Interview result updated successfully
+ */
+router.put(
+    "/:id/result",
+    jwtChecker,
+    aiInterviewResultController.updateResult
+);
+
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/result:
+ *   delete:
+ *     summary: Delete Interview Result
+ *     tags:
+ *       - AI Interview Results
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Interview result deleted successfully
+ */
+router.delete(
+    "/:id/result",
+    jwtChecker,
+    aiInterviewResultController.deleteResult
+);
+
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/summary:
+ *   get:
+ *     summary: Get Interview Summary
+ *     description: Returns the completed interview summary including interview details, resume, job, questions, answers and final AI evaluation.
+ *     tags:
+ *       - AI Interview Results
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: Interview summary fetched successfully
+ */
+router.get(
+    "/:id/summary",
+    jwtChecker,
+    aiInterviewResultController.getInterviewSummary
+);
 
 
 module.exports = router;
