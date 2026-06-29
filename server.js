@@ -112,7 +112,7 @@ app.use('/api/ai-resume-agents', aiResumeAgentRoutes);
 app.use('/api/ai-interviews', aiInterviewRoutes);
 
 
-app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
+app.use((req, res) => SyntaxilitYAPIResponseManager.HTTP_404_NOT_FOUND(res, 'Route not found.'));
 
 app.use((err, req, res, next) => {
 
