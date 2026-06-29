@@ -10,6 +10,9 @@ const authRoutes = require('./routes/auth');
 const sectionRoutes = require('./routes/sections');
 const documentRoutes = require('./routes/documents');
 const meRoutes = require('./routes/me');
+const aiResumeAgentRoutes = require('./modules/ai-resume-agent/routes/aiResumeAgent.routes');
+const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.routes');
+const { SyntaxilitYAPIResponseManager } = require('./syntaxility-api-response-manager');
 
 dotenv.config();
 
@@ -64,7 +67,19 @@ const swaggerOptions = {
       version: '1.0.0',
       description: 'Resume App backend API documentation including REST endpoints and WebSocket real-time events.',
     },
-    servers: [{ url: API_BASE_URL }],
+    servers: process.env.NODE_ENV === 'production'
+    ? [
+      {
+        url: process.env.PRODUCTION_URL,
+        description: 'Production server',
+      },
+    ]
+    : [
+      {
+        url: process.env.DEVELOPMENT_URL,
+        description: 'Local development server',
+      },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {
@@ -75,7 +90,11 @@ const swaggerOptions = {
       },
     },
   },
-  apis: ['./routes/*.js'],
+  apis: [
+    './routes/*.js',
+    './modules/ai-resume-agent/routes/*.js',
+    './modules/ai-interview/routes/*.js',
+  ],
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
@@ -88,7 +107,68 @@ app.use('/api/sections', sectionRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/me', meRoutes);
 
-app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
+// AI 
+app.use('/api/ai-resume-agents', aiResumeAgentRoutes);
+app.use('/api/ai-interviews', aiInterviewRoutes);
+
+
+app.use((req, res) => SyntaxilitYAPIResponseManager.HTTP_404_NOT_FOUND(res, 'Route not found.'));
+
+app.use((err, req, res, next) => {
+
+  const status = err.statusCode || 500;
+
+  if (status >= 500) {
+    console.error(err);
+  }
+
+  switch (status) {
+
+    case 400:
+      return SyntaxilitYAPIResponseManager.HTTP_400_BAD_REQUEST(
+        res,
+        err.message
+      );
+
+    case 401:
+      return SyntaxilitYAPIResponseManager.HTTP_401_UNAUTHORIZED(
+        res,
+        err.message
+      );
+
+    case 403:
+      return SyntaxilitYAPIResponseManager.HTTP_403_FORBIDDEN(
+        res,
+        err.message
+      );
+
+    case 404:
+      return SyntaxilitYAPIResponseManager.HTTP_404_NOT_FOUND(
+        res,
+        err.message
+      );
+
+    case 409:
+      return SyntaxilitYAPIResponseManager.HTTP_409_CONFLICT(
+        res,
+        err.message
+      );
+
+    case 422:
+      return SyntaxilitYAPIResponseManager.HTTP_422_UNPROCESSABLE_ENTITY(
+        res,
+        err.message
+      );
+
+    default:
+      return SyntaxilitYAPIResponseManager.HTTP_500_INTERNAL_SERVER_ERROR(
+        res,
+        err.message || "Internal Server Error"
+      );
+
+  }
+
+});
 
 const server = http.createServer(app);
 const io = new Server(server, {

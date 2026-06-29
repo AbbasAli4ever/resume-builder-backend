@@ -382,3 +382,93 @@ exports.logout = async (req, res) => {
     return res.status(500).json({ error: 'Unable to logout.' });
   }
 };
+
+exports.REFRESH_TOKEN = async (req, res) => {
+
+  try {
+
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      return res.status(400).json({
+        error: "Refresh token is required."
+      });
+    }
+
+    let payload;
+
+    try {
+
+      payload = jwt.verify(
+        refreshToken,
+        process.env.JWT_REFRESH_SECRET
+      );
+
+    } catch (error) {
+
+      return res.status(401).json({
+        error: "Invalid or expired refresh token."
+      });
+
+    }
+
+    const user = await prisma.user.findUnique({
+      where: {
+        id: payload.userId
+      }
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        error: "User not found."
+      });
+    }
+
+    if (!user.refreshToken) {
+      return res.status(401).json({
+        error: "User is logged out."
+      });
+    }
+
+    if (user.refreshToken !== refreshToken) {
+      return res.status(401).json({
+        error: "Refresh token mismatch."
+      });
+    }
+
+    const newAccessToken = createAccessToken({
+      userId: user.id,
+      email: user.email
+    });
+
+    const newRefreshToken = createRefreshToken({
+      userId: user.id,
+      email: user.email
+    });
+
+    await prisma.user.update({
+      where: {
+        id: user.id
+      },
+      data: {
+        refreshToken: newRefreshToken
+      }
+    });
+
+    return res.status(200).json({
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+      user: sanitizeUser(user)
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    return res.status(500).json({
+      error: "Unable to refresh access token."
+    });
+
+  }
+
+};

@@ -222,4 +222,52 @@ router.post('/login', authController.login);
  */
 router.post('/logout', authController.logout);
 
+/**
+ * @openapi
+ * /api/auth/refresh-token:
+ *   post:
+ *     summary: Refresh Access Token
+ *     description: Generates a new access token and refresh token using a valid refresh token.
+ *     tags:
+ *       - Auth
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - refreshToken
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *                 example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *     responses:
+ *       200:
+ *         description: Tokens refreshed successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 accessToken:
+ *                   type: string
+ *                 refreshToken:
+ *                   type: string
+ *                 user:
+ *                   type: object
+ *       400:
+ *         description: Refresh token is required.
+ *       401:
+ *         description: Invalid, expired or mismatched refresh token.
+ *       404:
+ *         description: User not found.
+ *       500:
+ *         description: Internal server error.
+ */
+router.post(
+    "/refresh-token",
+    authController.REFRESH_TOKEN
+);
+
 module.exports = router;
