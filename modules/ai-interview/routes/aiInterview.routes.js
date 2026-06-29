@@ -68,7 +68,7 @@ const router = express.Router();
 router.post(
     "/",
     jwtChecker,
-    creditsChecker,
+    // creditsChecker,
     aiInterviewController.createInterview
 );
 
@@ -194,7 +194,7 @@ router.get(
 router.put(
     "/:id",
     jwtChecker,
-    creditsChecker,
+    // creditsChecker,
     aiInterviewController.updateInterview
 );
 

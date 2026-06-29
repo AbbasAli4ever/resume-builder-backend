@@ -8,7 +8,7 @@ const aiResumeAnalysisController = require("../controllers/aiResumeAnalysis.cont
 const aiResumeOptimizationController = require("../controllers/aiResumeOptimization.controller");
 const aiResumeChatController = require("../controllers/aiResumeChat.controller");
 const aiResumeStreamController = require("../controllers/aiResumeStream.controller");
-
+const upload = require("../middleware/upload.middleware");
 
 const router = express.Router();
 
@@ -439,6 +439,58 @@ router.post(
     "/generate/stream",
     jwtChecker,
     aiResumeStreamController.streamGeneration
+);
+
+/**
+ * @openapi
+ * /api/ai-resume-agents/generate/with-file/stream:
+ *   post:
+ *     summary: Stream Resume Generation with File
+ *     tags:
+ *       - Resume Generation
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *               prompt:
+ *                 type: string
+ *                 example: Generate ATS optimized resume
+ *               documentType:
+ *                 type: string
+ *                 enum:
+ *                   - RESUME
+ *                   - COVER_LETTER
+ *               targetJobTitle:
+ *                 type: string
+ *               companyName:
+ *                 type: string
+ *               jobDescription:
+ *                 type: string
+ *               existingDocumentId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Resume generated successfully
+ *       404:
+ *         description: Document not found
+ *       500:
+ *         description: Internal server error
+ *       503:
+ *         description: Service unavailable
+ */
+router.post(
+    "/generate/with-file/stream",
+    jwtChecker,
+    upload.single("file"),
+    aiResumeStreamController.streamFileGeneration
 );
 
 /**

@@ -16,6 +16,10 @@ exports.streamGeneration = (req, res, next) => {
     streamService.streamGeneration(req, res).catch(next);
 };
 
+exports.streamFileGeneration = (req, res, next) => {
+    streamService.streamFileGeneration(req, res).catch(next);
+};
+
 exports.streamTargetResume = (req, res, next) => {
     streamService.streamTargetResume(req, res).catch(next);
 };

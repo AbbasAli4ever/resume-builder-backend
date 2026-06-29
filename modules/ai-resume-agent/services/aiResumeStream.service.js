@@ -1,4 +1,6 @@
 const OpenAI = require("openai");
+const parser = require("./documentParser.service");
+
 
 const client = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY
@@ -142,6 +144,90 @@ class AIResumeStreamService {
         });
 
         this.send(res, "completed", {});
+
+        this.close(res);
+    }
+
+    async streamFileGeneration(req, res) {
+
+        this.init(res);
+
+        const {
+            prompt,
+            documentType,
+            jobDescription
+        } = req.body;
+
+        let resumeText = "";
+
+        if (req.file) {
+
+            this.send(res, "progress", {
+                progress: 5,
+                message: "Reading uploaded file..."
+            });
+
+            resumeText = await parser.parse(req.file);
+        }
+
+        this.send(res, "progress", {
+            progress: 15,
+            message: "Preparing AI prompt..."
+        });
+
+        const stream =
+            await client.chat.completions.create({
+
+                model: process.env.OPENAI_MODEL,
+
+                stream: true,
+
+                messages: [
+                    {
+                        role: "system",
+                        content:
+                            "You are an ATS Resume Writer."
+                    },
+                    {
+                        role: "user",
+                        content: `
+                            Document Type:
+                            ${documentType}
+
+                            Prompt:
+                            ${prompt}
+
+                            Resume:
+
+                            ${resumeText}
+
+                            Job Description:
+
+                            ${jobDescription || ""}
+`
+                    }
+                ]
+            });
+
+        let fullText = "";
+
+        for await (const chunk of stream) {
+
+            const token =
+                chunk.choices[0]?.delta?.content;
+
+            if (!token) continue;
+
+            fullText += token;
+
+            this.send(res, "token", {
+                token
+            });
+        }
+
+        this.send(res, "completed", {
+            content: fullText
+        });
 
         this.close(res);
     }
