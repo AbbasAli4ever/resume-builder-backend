@@ -24,9 +24,16 @@ exports.assignResume = async (req, res, next) => {
             documentId
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            result,
+            metadata,
             "Resume assigned successfully."
         );
 
@@ -53,9 +60,16 @@ exports.getResume = async (req, res, next) => {
             req.params.id
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            result,
+            metadata,
             "Resume fetched successfully."
         );
 
@@ -82,9 +96,16 @@ exports.removeResume = async (req, res, next) => {
             req.params.id
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            result,
+            metadata,
             "Resume removed successfully."
         );
 
