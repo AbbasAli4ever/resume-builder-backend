@@ -168,6 +168,40 @@ router.post(
 
 /**
  * @openapi
+ * /api/ai-interviews/{answerId}/openai:
+ *   post:
+ *     summary: Evaluate AI Answer
+ *     tags:
+ *       - AI Interviews
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: answerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: AI Answer evaluated successfully
+ *       404:
+ *         description: Interview not found
+ *       401:
+ *         description: Unauthorized
+ *       503:
+ *         description: Service unavailable
+ *       500:
+ *         description: Internal server error
+*/
+router.post(
+    "/:answerId/openai",
+    jwtChecker,
+    aiInterviewController.EVALUATE_ANSWER
+);
+
+/**
+ * @openapi
  * /api/ai-interviews/{id}:
  *   put:
  *     summary: Update AI Interview
