@@ -1,4 +1,5 @@
 const prisma = require('../../../prismaClient');
+const openAI = require("./openai.service");
 
 
 class AIInterviewService {
@@ -180,6 +181,224 @@ class AIInterviewService {
 
             where: {
                 id: interviewId
+            }
+
+        });
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | GENERATE AI QUESTIONS
+    |--------------------------------------------------------------------------
+    */
+    async generateQuestions(userId, interviewId) {
+
+        const interview = await prisma.aIInterview.findFirst({
+
+            where: {
+                id: interviewId,
+                userId
+            },
+
+            include: {
+
+                resume: true,
+
+                job: true
+
+            }
+
+        });
+
+        if (!interview)
+            throw new Error("Interview not found.");
+
+        const ai =
+            await openAI.generateQuestions(
+
+                interview.resume?.content,
+
+                interview.job,
+
+                interview
+
+            );
+
+        await prisma.aIInterviewQuestion.deleteMany({
+
+            where: {
+                interviewId
+            }
+
+        });
+
+        const rows = [];
+
+        for (let i = 0; i < ai.questions.length; i++) {
+
+            rows.push(
+
+                prisma.aIInterviewQuestion.create({
+
+                    data: {
+
+                        interviewId,
+
+                        question: ai.questions[i].question,
+
+                        expectedAnswer: ai.questions[i].expectedAnswer,
+
+                        order: i + 1
+
+                    }
+
+                })
+
+            );
+
+        }
+
+        await prisma.$transaction(rows);
+
+        return prisma.aIInterviewQuestion.findMany({
+
+            where: {
+                interviewId
+            },
+
+            orderBy: {
+                order: "asc"
+            }
+
+        });
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | EVALUATE ANSWER
+    |--------------------------------------------------------------------------
+    */
+    async evaluateAnswer(answerId) {
+
+        const answer =
+            await prisma.aIInterviewAnswer.findUnique({
+
+                where: {
+                    id: answerId
+                },
+
+                include: {
+
+                    question: true
+
+                }
+
+            });
+
+        const ai =
+            await openAI.evaluateAnswer(
+
+                answer.question.question,
+
+                answer.answer
+
+            );
+
+        return prisma.aIInterviewAnswer.update({
+
+            where: {
+                id: answerId
+            },
+
+            data: {
+
+                score: ai.score
+
+            }
+
+        });
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | GENERATE AI RESULT
+    |--------------------------------------------------------------------------
+    */
+    async generateResult(interviewId) {
+
+        const interview =
+            await prisma.aIInterview.findUnique({
+
+                where: {
+                    id: interviewId
+                },
+
+                include: {
+
+                    job: true,
+
+                    resume: true,
+
+                    questions: true,
+
+                    answers: true
+
+                }
+
+            });
+
+        const report =
+            await openAI.generateReport(interview);
+
+        return prisma.aIInterviewResult.upsert({
+
+            where: {
+                interviewId
+            },
+
+            update: {
+
+                overallScore: report.overallScore,
+
+                communication: report.communication,
+
+                technical: report.technical,
+
+                confidence: report.confidence,
+
+                grammar: report.grammar,
+
+                recommendation: report.recommendation,
+
+                strengths: report.strengths,
+
+                weaknesses: report.weaknesses
+
+            },
+
+            create: {
+
+                interviewId,
+
+                overallScore: report.overallScore,
+
+                communication: report.communication,
+
+                technical: report.technical,
+
+                confidence: report.confidence,
+
+                grammar: report.grammar,
+
+                recommendation: report.recommendation,
+
+                strengths: report.strengths,
+
+                weaknesses: report.weaknesses
+
             }
 
         });

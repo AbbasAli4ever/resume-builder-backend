@@ -134,6 +134,40 @@ router.get(
 
 /**
  * @openapi
+ * /api/ai-interviews/{aiInterviewId}/ai-questions:
+ *   post:
+ *     summary: Generate AI Questions
+ *     tags:
+ *       - AI Interviews
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: aiInterviewId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: AI Questions generated successfully
+ *       404:
+ *         description: Interview not found
+ *       401:
+ *         description: Unauthorized
+ *       503:
+ *         description: Service unavailable
+ *       500:
+ *         description: Internal server error
+*/
+router.post(
+    "/:aiInterviewId/ai-questions",
+    jwtChecker,
+    aiInterviewController.GENERATE_AI_QUESTIONS
+);
+
+/**
+ * @openapi
  * /api/ai-interviews/{id}:
  *   put:
  *     summary: Update AI Interview
