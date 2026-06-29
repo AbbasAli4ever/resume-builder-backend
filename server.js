@@ -112,6 +112,21 @@ app.use('/api/ai-interviews', aiInterviewRoutes);
 
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
+app.use((err, req, res, next) => {
+
+  const status = err.statusCode || 500;
+
+  if (status >= 500) {
+    console.error(err);
+  }
+
+  return res.status(status).json({
+    status,
+    success: false,
+    message: err.message || "Internal Server Error"
+  });
+
+});
 
 const server = http.createServer(app);
 const io = new Server(server, {
