@@ -12,6 +12,7 @@ const documentRoutes = require('./routes/documents');
 const meRoutes = require('./routes/me');
 const aiResumeAgentRoutes = require('./modules/ai-resume-agent/routes/aiResumeAgent.routes');
 const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.routes');
+const { SyntaxilitYAPIResponseManager } = require('./syntaxility-api-response-manager');
 
 dotenv.config();
 
@@ -120,12 +121,12 @@ app.use((err, req, res, next) => {
     console.error(err);
   }
 
-  return res.status(status).json({
-    status,
-    success: false,
-    message: err.message || "Internal Server Error"
-  });
-
+  return SyntaxilitYAPIResponseManager.HTTP_500_INTERNAL_SERVER_ERROR(
+    res,
+    err.message || "Internal Server Error",
+    null,
+  );
+  
 });
 
 const server = http.createServer(app);
