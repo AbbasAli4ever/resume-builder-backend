@@ -1,7 +1,8 @@
 const jobService = require("../services/aiInterviewJob.service");
 
 const {
-    SyntaxilitYAPIResponseManager
+    SyntaxilitYAPIResponseManager,
+    PaginationHelper
 } = require("../../../syntaxility-api-response-manager");
 
 /*
@@ -22,9 +23,16 @@ exports.createJob = async (req, res, next) => {
             req.body
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            job,
+            1,
+            1,
+            1
+        );
+
         return SyntaxilitYAPIResponseManager.HTTP_201_CREATED(
             res,
-            job,
+            metadata,
             "Job description created successfully."
         );
 
@@ -51,9 +59,16 @@ exports.getJob = async (req, res, next) => {
             req.params.id
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            job,
+            1,
+            1,
+            1
+        );
+
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            job,
+            metadata,
             "Job description fetched successfully."
         );
 
@@ -81,9 +96,16 @@ exports.updateJob = async (req, res, next) => {
             req.body
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            job,
+            1,
+            1,
+            1
+        );
+
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            job,
+            metadata,
             "Job description updated successfully."
         );
 
