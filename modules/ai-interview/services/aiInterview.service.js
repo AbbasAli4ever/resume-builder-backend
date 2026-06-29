@@ -290,29 +290,34 @@ class AIInterviewService {
     */
     async evaluateAnswer(answerId) {
 
-        const answer =
-            await prisma.aIInterviewAnswer.findUnique({
+        const answer = await prisma.aIInterviewAnswer.findUnique({
 
-                where: {
-                    id: answerId
-                },
+            where: {
+                id: answerId
+            },
 
-                include: {
+            include: {
+                question: true
+            }
 
-                    question: true
+        });
 
-                }
+        if (!answer) {
+            throw new Error("Interview answer not found.");
+        }
 
-            });
+        if (!answer.question) {
+            throw new Error("Interview question not found.");
+        }
 
-        const ai =
-            await openAI.evaluateAnswer(
+        if (!answer.answer) {
+            throw new Error("Answer has not been submitted yet.");
+        }
 
-                answer.question.question,
-
-                answer.answer
-
-            );
+        const ai = await openAI.evaluateAnswer(
+            answer.question.question,
+            answer.answer
+        );
 
         return prisma.aIInterviewAnswer.update({
 
@@ -322,7 +327,17 @@ class AIInterviewService {
 
             data: {
 
-                score: ai.score
+                score: ai.score,
+
+                answer: {
+                    ...(typeof answer.answer === "object"
+                        ? answer.answer
+                        : { text: answer.answer }),
+
+                    feedback: ai.feedback,
+                    strengths: ai.strengths,
+                    weaknesses: ai.weaknesses
+                }
 
             }
 
