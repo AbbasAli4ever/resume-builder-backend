@@ -352,29 +352,75 @@ class AIInterviewService {
     */
     async generateResult(interviewId) {
 
-        const interview =
-            await prisma.aIInterview.findUnique({
+        const interview = await prisma.aIInterview.findUnique({
 
-                where: {
-                    id: interviewId
+            where: {
+                id: interviewId
+            },
+
+            include: {
+
+                job: true,
+
+                resume: true,
+
+                questions: {
+                    orderBy: {
+                        order: "asc"
+                    }
                 },
 
-                include: {
-
-                    job: true,
-
-                    resume: true,
-
-                    questions: true,
-
-                    answers: true
-
+                answers: {
+                    include: {
+                        question: true
+                    }
                 }
 
-            });
+            }
 
-        const report =
-            await openAI.generateReport(interview);
+        });
+
+        if (!interview) {
+            throw new Error("Interview not found.");
+        }
+
+        if (!interview.job) {
+            throw new Error("Job description not found.");
+        }
+
+        if (!interview.resume) {
+            throw new Error("Resume not found.");
+        }
+
+        if (interview.questions.length === 0) {
+            throw new Error("Interview questions have not been generated.");
+        }
+
+        if (interview.answers.length === 0) {
+            throw new Error("Interview answers have not been submitted.");
+        }
+
+        const unanswered = interview.questions.filter(
+            q => !interview.answers.some(a => a.questionId === q.id)
+        );
+
+        if (unanswered.length > 0) {
+            throw new Error(
+                `${unanswered.length} interview question(s) are unanswered.`
+            );
+        }
+
+        const invalidAnswers = interview.answers.filter(
+            a => !a.question || !a.answer
+        );
+
+        if (invalidAnswers.length > 0) {
+            throw new Error(
+                "Some interview answers are invalid or missing."
+            );
+        }
+
+        const report = await openAI.generateReport(interview);
 
         return prisma.aIInterviewResult.upsert({
 

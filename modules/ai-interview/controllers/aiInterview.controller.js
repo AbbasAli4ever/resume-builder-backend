@@ -259,3 +259,37 @@ exports.EVALUATE_ANSWER = async (req, res, next) => {
     }
 
 };
+
+/*
+|--------------------------------------------------------------------------
+| GENERATE AI RESULT
+|--------------------------------------------------------------------------
+*/
+exports.GENERATE_AI_RESULT = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await interviewService.generateResult(
+            req.params.aiInterviewId   // AI Interview ID
+        );
+
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "AI Result generated successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
