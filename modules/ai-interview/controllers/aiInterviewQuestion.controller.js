@@ -23,9 +23,16 @@ exports.createQuestion = async (req, res, next) => {
             req.body
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            question,
+            1,
+            1,
+            1
+        );
+
         return SyntaxilitYAPIResponseManager.HTTP_201_CREATED(
             res,
-            question,
+            metadata,
             "Interview question created successfully."
         );
 
@@ -92,10 +99,17 @@ exports.getQuestionById = async (req, res, next) => {
                 userId,
                 req.params.questionId
             );
+        
+        const metadata = PaginationHelper.buildPaginationResponse(
+            question,
+            1,
+            1,
+            1
+        )
 
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            question,
+            metadata,
             "Interview question fetched successfully."
         );
 
@@ -123,10 +137,17 @@ exports.updateQuestion = async (req, res, next) => {
                 req.params.questionId,
                 req.body
             );
+        
+        const metadata = PaginationHelper.buildPaginationResponse(
+            question,
+            1,
+            1,
+            1
+        )
 
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            question,
+            metadata,
             "Interview question updated successfully."
         );
 
@@ -153,9 +174,16 @@ exports.deleteQuestion = async (req, res, next) => {
             req.params.questionId
         );
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            null,
+            1,
+            1,
+            1
+        )
+
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            null,
+            metadata,
             "Interview question deleted successfully."
         );
 
@@ -183,10 +211,17 @@ exports.reorderQuestions = async (req, res, next) => {
                 req.params.id,
                 req.body.questions
             );
+        
+        const metadata = PaginationHelper.buildPaginationResponse(
+            questions,
+            1,
+            1,
+            1
+        )
 
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            questions,
+            metadata,
             "Interview questions reordered successfully."
         );
 
