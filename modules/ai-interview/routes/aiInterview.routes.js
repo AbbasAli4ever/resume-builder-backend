@@ -229,7 +229,7 @@ router.post(
  *         description: Internal server error
 */
 router.post(
-    "/:aiInterviewId/openai",
+    "/:aiInterviewId/result/openai",
     jwtChecker,
     aiInterviewController.GENERATE_AI_RESULT
 );
