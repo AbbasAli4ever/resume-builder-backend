@@ -104,9 +104,16 @@ exports.getInterviewById = async (req, res, next) => {
 
         }
 
+        const metadata = PaginationHelper.buildPaginationResponse(
+            interview,
+            1,
+            1,
+            1
+        )
+
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            interview,
+            metadata,
             "AI Interview fetched successfully."
         );
 
