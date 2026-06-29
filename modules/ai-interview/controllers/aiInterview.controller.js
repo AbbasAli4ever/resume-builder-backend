@@ -141,10 +141,17 @@ exports.updateInterview = async (req, res, next) => {
                 req.params.id,
                 req.body
             );
+        
+        const metadata = PaginationHelper.buildPaginationResponse(
+            interview,
+            1,
+            1,
+            1
+        )
 
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
             res,
-            interview,
+            metadata,
             "AI Interview updated successfully."
         );
 
