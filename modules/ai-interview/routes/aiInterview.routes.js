@@ -326,22 +326,65 @@ router.delete(
 
 
 // ++++++++++++++++++++++++++++++++++++++++
+// ++++++++++++++++++++++++++++++++++++++++
 /**
  * @swagger
  * tags:
  *   - name: AI Interview Job
- *     description: Job Description APIs
+ *     description: AI Interview Job Description Management APIs
  */
 
 /**
  * @openapi
  * /api/ai-interviews/{id}/job:
  *   post:
- *     summary: Create Job Description
+ *     summary: Create a Job Description for an Interview
  *     tags:
  *       - AI Interview Job
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: AI Interview ID
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - jobTitle
+ *               - jobDescription
+ *             properties:
+ *               companyName:
+ *                 type: string
+ *                 example: Google
+ *               jobTitle:
+ *                 type: string
+ *                 example: Senior Software Engineer
+ *               location:
+ *                 type: string
+ *                 example: Remote
+ *               employmentType:
+ *                 type: string
+ *                 example: Full Time
+ *               jobDescription:
+ *                 type: string
+ *                 example: Looking for an experienced Backend Engineer with Node.js, AWS, PostgreSQL and Microservices experience.
+ *     responses:
+ *       201:
+ *         description: Job description created successfully.
+ *       400:
+ *         description: Validation error.
+ *       401:
+ *         description: Unauthorized.
+ *       404:
+ *         description: Interview not found.
  */
 router.post(
     "/:id/job",
@@ -353,11 +396,26 @@ router.post(
  * @openapi
  * /api/ai-interviews/{id}/job:
  *   get:
- *     summary: Get Job Description
+ *     summary: Get Interview Job Description
  *     tags:
  *       - AI Interview Job
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: AI Interview ID
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Job description fetched successfully.
+ *       401:
+ *         description: Unauthorized.
+ *       404:
+ *         description: Job description not found.
  */
 router.get(
     "/:id/job",
@@ -369,11 +427,50 @@ router.get(
  * @openapi
  * /api/ai-interviews/{id}/job:
  *   put:
- *     summary: Update Job Description
+ *     summary: Update Interview Job Description
  *     tags:
  *       - AI Interview Job
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: AI Interview ID
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               companyName:
+ *                 type: string
+ *                 example: Google
+ *               jobTitle:
+ *                 type: string
+ *                 example: Senior Software Engineer
+ *               location:
+ *                 type: string
+ *                 example: Remote
+ *               employmentType:
+ *                 type: string
+ *                 example: Full Time
+ *               jobDescription:
+ *                 type: string
+ *                 example: Updated job description...
+ *     responses:
+ *       200:
+ *         description: Job description updated successfully.
+ *       400:
+ *         description: Validation error.
+ *       401:
+ *         description: Unauthorized.
+ *       404:
+ *         description: Job description not found.
  */
 router.put(
     "/:id/job",
@@ -385,11 +482,26 @@ router.put(
  * @openapi
  * /api/ai-interviews/{id}/job:
  *   delete:
- *     summary: Delete Job Description
+ *     summary: Delete Interview Job Description
  *     tags:
  *       - AI Interview Job
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: AI Interview ID
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Job description deleted successfully.
+ *       401:
+ *         description: Unauthorized.
+ *       404:
+ *         description: Job description not found.
  */
 router.delete(
     "/:id/job",
