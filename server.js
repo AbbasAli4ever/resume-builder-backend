@@ -113,6 +113,7 @@ app.use('/api/ai-interviews', aiInterviewRoutes);
 
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
+
 app.use((err, req, res, next) => {
 
   const status = err.statusCode || 500;
@@ -121,12 +122,59 @@ app.use((err, req, res, next) => {
     console.error(err);
   }
 
-  return SyntaxilitYAPIResponseManager.HTTP_500_INTERNAL_SERVER_ERROR(
-    res,
-    err.message || "Internal Server Error",
-    null,
-  );
-  
+  switch (status) {
+
+    case 400:
+      return SyntaxilitYAPIResponseManager.HTTP_400_BAD_REQUEST(
+        res,
+        null,
+        err.message
+      );
+
+    case 401:
+      return SyntaxilitYAPIResponseManager.HTTP_401_UNAUTHORIZED(
+        res,
+        null,
+        err.message
+      );
+
+    case 403:
+      return SyntaxilitYAPIResponseManager.HTTP_403_FORBIDDEN(
+        res,
+        null,
+        err.message
+      );
+
+    case 404:
+      return SyntaxilitYAPIResponseManager.HTTP_404_NOT_FOUND(
+        res,
+        null,
+        err.message
+      );
+
+    case 409:
+      return SyntaxilitYAPIResponseManager.HTTP_409_CONFLICT(
+        res,
+        null,
+        err.message
+      );
+
+    case 422:
+      return SyntaxilitYAPIResponseManager.HTTP_422_UNPROCESSABLE_ENTITY(
+        res,
+        null,
+        err.message
+      );
+
+    default:
+      return SyntaxilitYAPIResponseManager.HTTP_500_INTERNAL_SERVER_ERROR(
+        res,
+        null,
+        err.message || "Internal Server Error"
+      );
+
+  }
+
 });
 
 const server = http.createServer(app);
