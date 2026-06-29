@@ -75,12 +75,17 @@ class AIInterviewJobService {
             throw createError(404, "Interview not found.");
         }
 
-        return prisma.aIInterviewJob.findUnique({
+        const job = prisma.aIInterviewJob.findUnique({
             where: {
                 interviewId
             }
         });
 
+        if (!job) {
+            throw createError(404, "Job description not found.");
+        }
+
+        return job;
     }
 
     /*

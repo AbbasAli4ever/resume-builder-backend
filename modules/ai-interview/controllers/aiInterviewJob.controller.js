@@ -37,7 +37,10 @@ exports.createJob = async (req, res, next) => {
         );
 
     } catch (error) {
-        next(error);
+        return SyntaxilitYAPIResponseManager.HTTP_400_BAD_REQUEST(
+            res,
+            error
+        )
     }
 
 };
@@ -73,7 +76,10 @@ exports.getJob = async (req, res, next) => {
         );
 
     } catch (error) {
-        next(error);
+        return SyntaxilitYAPIResponseManager.HTTP_400_BAD_REQUEST(
+            res,
+            error
+        )
     }
 
 };
@@ -110,7 +116,10 @@ exports.updateJob = async (req, res, next) => {
         );
 
     } catch (error) {
-        next(error);
+        return SyntaxilitYAPIResponseManager.HTTP_400_BAD_REQUEST(
+            res,
+            error
+        )
     }
 
 };
@@ -139,7 +148,10 @@ exports.deleteJob = async (req, res, next) => {
         );
 
     } catch (error) {
-        next(error);
+        return SyntaxilitYAPIResponseManager.HTTP_400_BAD_REQUEST(
+            res,
+            error
+        )
     }
 
 };
