@@ -8,7 +8,7 @@ class AIInterviewResumeService {
     |--------------------------------------------------------------------------
     */
 
-    async assignResume(userId, interviewId, resumeId) {
+    async assignResume(userId, interviewId, documentId) {
 
         const interview = await prisma.aIInterview.findFirst({
             where: {
@@ -38,7 +38,7 @@ class AIInterviewResumeService {
                 id: interviewId
             },
             data: {
-                resumeId,
+                resumeId: documentId,
                 status: "RESUME_SELECTED"
             },
             include: {
