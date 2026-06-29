@@ -1,7 +1,8 @@
 const resumeService = require("../services/aiInterviewResume.service");
 
 const {
-    SyntaxilitYAPIResponseManager
+    SyntaxilitYAPIResponseManager,
+    PaginationHelper
 } = require("../../../syntaxility-api-response-manager");
 
 /*
