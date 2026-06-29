@@ -225,11 +225,19 @@ class AIInterviewService {
 
             );
 
-        await prisma.aIInterviewQuestion.deleteMany({
+        await prisma.$transaction(async (tx) => {
 
-            where: {
-                interviewId
-            }
+            await tx.aIInterviewAnswer.deleteMany({
+                where: {
+                    interviewId
+                }
+            });
+
+            await tx.aIInterviewQuestion.deleteMany({
+                where: {
+                    interviewId
+                }
+            });
 
         });
 
