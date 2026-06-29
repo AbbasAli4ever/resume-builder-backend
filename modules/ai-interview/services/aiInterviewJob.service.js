@@ -1,5 +1,4 @@
 const prisma = require("../../../prismaClient");
-const createError = require("../validations/get-errors");
 
 class AIInterviewJobService {
 
@@ -19,7 +18,7 @@ class AIInterviewJobService {
         });
 
         if (!interview) {
-            throw createError(404, "Interview not found.");
+            throw new Error("Interview not found.");
         }
 
         const existing = await prisma.aIInterviewJob.findUnique({
@@ -29,7 +28,7 @@ class AIInterviewJobService {
         });
 
         if (existing) {
-            throw createError(400, "Job description already exists.");
+            throw new Error("Job description already exists.");
         }
 
         const job = await prisma.aIInterviewJob.create({
@@ -72,20 +71,15 @@ class AIInterviewJobService {
         });
 
         if (!interview) {
-            throw createError(404, "Interview not found.");
+            throw new Error("Interview not found.");
         }
 
-        const job = prisma.aIInterviewJob.findUnique({
+        return prisma.aIInterviewJob.findUnique({
             where: {
                 interviewId
             }
         });
 
-        if (!job) {
-            throw createError(404, "Job description not found.");
-        }
-
-        return job;
     }
 
     /*
@@ -104,7 +98,7 @@ class AIInterviewJobService {
         });
 
         if (!interview) {
-            throw createError(404, "Interview not found.");
+            throw new Error("Interview not found.");
         }
 
         return prisma.aIInterviewJob.update({
@@ -147,7 +141,7 @@ class AIInterviewJobService {
         });
 
         if (!interview) {
-            throw createError(404, "Interview not found.");
+            throw new Error("Interview not found.");
         }
 
         await prisma.aIInterviewJob.delete({
