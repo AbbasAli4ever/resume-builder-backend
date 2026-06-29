@@ -259,9 +259,9 @@ router.delete(
  *           schema:
  *             type: object
  *             required:
- *               - resumeId
+ *               - documentId
  *             properties:
- *               resumeId:
+ *               documentId:
  *                 type: string
  *                 example: 7d7d75fc-0e4c-41cb-b2f6-4c7b6b2d4b41
  *     responses:

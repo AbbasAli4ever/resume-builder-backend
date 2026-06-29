@@ -23,7 +23,7 @@ class AIInterviewResumeService {
 
         const resume = await prisma.document.findFirst({
             where: {
-                id: resumeId,
+                id: documentId,
                 userId,
                 documentType: "RESUME"
             }

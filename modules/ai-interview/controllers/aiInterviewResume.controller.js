@@ -16,12 +16,12 @@ exports.assignResume = async (req, res, next) => {
 
     try {
 
-        const { resumeId } = req.body;
+        const { documentId } = req.body;
 
         const result = await resumeService.assignResume(
             userId,
             req.params.id,
-            resumeId
+            documentId
         );
 
         return SyntaxilitYAPIResponseManager.HTTP_200_OK(
