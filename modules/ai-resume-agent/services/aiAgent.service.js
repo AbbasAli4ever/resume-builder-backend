@@ -35,7 +35,7 @@ class AIAgentService {
 
             if (conversationId) {
 
-                conversation = await prisma.aiConversation.findFirst({
+                conversation = await prisma.aIConversation.findFirst({
                     where: {
                         id: conversationId,
                         userId
@@ -55,7 +55,7 @@ class AIAgentService {
 
             } else {
 
-                conversation = await prisma.aiConversation.create({
+                conversation = await prisma.aIConversation.create({
                     data: {
                         userId,
                         title: prompt.substring(0, 80),
