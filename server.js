@@ -10,8 +10,8 @@ const authRoutes = require('./routes/auth');
 const sectionRoutes = require('./routes/sections');
 const documentRoutes = require('./routes/documents');
 const meRoutes = require('./routes/me');
-// const aiResumeAgentRoutes = require('./modules/ai-resume-agent/routes/aiResumeAgent.routes');
-const aiResumeAgentRoutes = require('./modules/ai-resume-agent/routes/aiAgent.routes');
+const aiResumeAgentRoutes = require('./modules/ai-resume-agent/routes/aiResumeAgent.routes');
+const aiAgentRoutes = require('./modules/ai-resume-agent/routes/aiAgent.routes');
 const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.routes');
 const { SyntaxilitYAPIResponseManager } = require('./syntaxility-api-response-manager');
 
@@ -111,6 +111,7 @@ app.use('/api/me', meRoutes);
 
 // AI 
 app.use('/api/ai-resume-agents', aiResumeAgentRoutes);
+app.use('/api/ai-agent', aiAgentRoutes);
 app.use('/api/ai-interviews', aiInterviewRoutes);
 
 
