@@ -115,6 +115,9 @@ class AIAgentController {
 
         try {
 
+            const { page, limit, skip } =
+                PaginationHelper.getPaginationParams(req);
+
             const conversation =
                 await prisma.aIConversation.findFirst({
 
@@ -123,24 +126,21 @@ class AIAgentController {
                         userId: req.userId
                     },
 
-                    include: {
+                    select: {
+
+                        id: true,
+                        title: true,
+                        status: true,
+
+                        createdAt: true,
+                        updatedAt: true,
 
                         document: {
 
                             select: {
-
                                 id: true,
                                 name: true,
                                 documentType: true
-
-                            }
-
-                        },
-
-                        messages: {
-
-                            orderBy: {
-                                createdAt: "asc"
                             }
 
                         }
@@ -158,46 +158,62 @@ class AIAgentController {
 
             }
 
+            const total =
+                await prisma.aIMessage.count({
+
+                    where: {
+                        conversationId: conversation.id
+                    }
+
+                });
+
+            const messages =
+                await prisma.aIMessage.findMany({
+
+                    where: {
+                        conversationId: conversation.id
+                    },
+
+                    skip,
+                    take: limit,
+
+                    orderBy: {
+                        createdAt: "asc"
+                    }
+
+                });
+
             const formattedMessages =
-                conversation.messages.map(message => ({
+                messages.map(message => ({
 
                     id: message.id,
 
                     role: message.role.toLowerCase(),
 
                     content:
+                        message.content?.text ??
                         message.content?.response ??
                         message.content?.prompt ??
-                        message.content?.text ??
                         message.content,
 
                     createdAt: message.createdAt
 
                 }));
 
-            const response = {
-
-                id: conversation.id,
-
-                title: conversation.title,
-
-                status: conversation.status,
-
-                document: conversation.document,
-
-                createdAt: conversation.createdAt,
-
-                updatedAt: conversation.updatedAt,
-
-                totalMessages: formattedMessages.length,
-
-                messages: formattedMessages
-
-            };
+            const metadata =
+                PaginationHelper.buildPaginationResponse(
+                    {
+                        ...conversation,
+                        messages: formattedMessages
+                    },
+                    total,
+                    page,
+                    limit
+                );
 
             return SyntaxilitYAPIResponseManager.HTTP_200_OK(
                 res,
-                response,
+                metadata,
                 "Conversation fetched successfully."
             );
 
