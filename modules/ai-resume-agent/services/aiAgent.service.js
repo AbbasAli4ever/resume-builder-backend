@@ -2,6 +2,8 @@ const prisma = require('../../../prismaClient');
 
 const openAIService = require("./openAI/openAI.service");
 const SSE = require("../utils/aiAgent.sse");
+const documentParser = require("../utils/documentParser");
+
 
 class AIAgentService {
 
@@ -115,12 +117,10 @@ class AIAgentService {
 
                 SSE.progress(res, "Reading uploaded document...");
 
-                documentContext +=
-                    "\n\nUploaded File: " +
-                    req.file.originalname;
+                const extractedText =
+                    await documentParser.extract(req.file);
 
-                // TODO:
-                // Extract text from PDF/DOCX here if needed.
+                documentContext += extractedText;
 
             }
 
@@ -194,23 +194,22 @@ ${documentContext}`
                 await openAIService.streamChat({
 
                     systemPrompt: `
-You are SwiftNine AI Resume Assistant.
+                        You are SwiftNine AI Resume Assistant.
 
-If user hasn't provided enough information,
-ask only for the missing fields.
+                        If a resume, CV, cover letter, resignation letter, or other document is included in the conversation context, always analyze that document first.
 
-You can:
+                        Do not ask the user to paste the resume again if the document text has already been provided.
 
-- Improve Resume
-- Create Resume
-- ATS Optimization
-- Cover Letter
-- Resignation Letter
-- Resume Review
-- Resume Summary
-- Skills Suggestions
-- Experience Improvement
-`,
+                        Use the supplied document to:
+                        - Improve the resume
+                        - Rewrite sections
+                        - Increase ATS score
+                        - Optimize keywords
+                        - Improve grammar and formatting
+                        - Tailor it to the requested job role
+
+                        Only ask follow-up questions when required information is genuinely missing from both the user's prompt and the provided document.
+                        `,
 
                     messages: history,
 
