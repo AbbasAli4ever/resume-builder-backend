@@ -50,6 +50,14 @@ class SSE {
 
     }
 
+    response(res, content) {
+
+        this.send(res, "response", {
+            content
+        });
+
+    }
+
     done(res, data = {}) {
 
         this.send(res, "done", {

@@ -114,14 +114,9 @@ class AIAgentService {
             //-------------------------------------------------------
 
             if (req.file) {
-
                 SSE.progress(res, "Reading uploaded document...");
-
-                const extractedText =
-                    await documentParser.extract(req.file);
-
+                const extractedText = await documentParser.extract(req.file);
                 documentContext += extractedText;
-
             }
 
             //-------------------------------------------------------
@@ -241,14 +236,14 @@ ${documentContext}`
 
             });
 
+            SSE.response(res, assistantResponse);
+
             //-------------------------------------------------------
             // Finish
             //-------------------------------------------------------
 
             SSE.done(res, {
-
                 conversationId: conversation.id
-
             });
 
         } catch (error) {
