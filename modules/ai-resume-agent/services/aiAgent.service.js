@@ -17,6 +17,10 @@ class AIAgentService {
                 documentId
             } = req.body;
 
+            console.log("BODY:", req.body);
+            console.log("FILE:", req.file);
+            console.log("HEADERS:", req.headers["content-type"]);
+
             if (!prompt) {
                 throw new Error("Prompt is required.");
             }
