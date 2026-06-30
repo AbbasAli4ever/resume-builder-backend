@@ -34,7 +34,7 @@ class AIAgentController {
             const conversations = await prisma.aIConversation.findMany({
 
                 where: {
-                    userId: req.user.id
+                    userId: req.userId
                 },
 
                 orderBy: {
@@ -89,7 +89,7 @@ class AIAgentController {
                 where: {
 
                     id: req.params.id,
-                    userId: req.user.id
+                    userId: req.userId
 
                 },
 
@@ -160,7 +160,7 @@ class AIAgentController {
                 where: {
 
                     id: req.params.id,
-                    userId: req.user.id
+                    userId: req.userId
 
                 }
 
