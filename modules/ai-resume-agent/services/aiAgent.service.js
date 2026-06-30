@@ -1,6 +1,6 @@
 const prisma = require('../../../prismaClient');
 
-const openAIService = require("./openAI.service");
+const openAIService = require("./openAI/openAI.service");
 const SSE = require("../utils/aiAgent.sse");
 
 class AIAgentService {
