@@ -318,6 +318,7 @@ ${documentContext}`
                 });
             
             const jsonStart = assistantResponse.lastIndexOf("{");
+            console.log(`assistantResponse: ${assistantResponse}`);
 
             let markdown = assistantResponse;
             let json = null;
