@@ -185,6 +185,13 @@ ${documentContext}`
 
             SSE.progress(res, "Generating response...");
 
+            console.log("=============== DOCUMENT ===============");
+            console.log({
+                documentContext,
+                length: documentContext.length
+            });
+            console.log("=============== DOCUMENT ===============");
+
             const assistantResponse =
                 await openAIService.streamChat({
 
