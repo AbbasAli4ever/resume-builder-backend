@@ -59,7 +59,7 @@ const router = express.Router();
 router.post(
     "/chat",
     jwtChecker,
-    creditsChecker,
+    // creditsChecker,
     AIAgentController.chat
 );
 
