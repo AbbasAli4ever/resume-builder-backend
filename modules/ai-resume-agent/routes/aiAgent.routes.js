@@ -2,7 +2,7 @@ const express = require("express");
 
 const jwtChecker = require("../../../middleware/jwtChecker");
 const creditsChecker = require("../../../middleware/creditsChecker");
-
+const upload = require("../middleware/upload.middleware");
 const AIAgentController = require("../controllers/aiAgent.controller");
 
 const router = express.Router();
@@ -60,6 +60,7 @@ router.post(
     "/chat",
     jwtChecker,
     // creditsChecker,
+    upload.single("file"),
     AIAgentController.chat
 );
 
