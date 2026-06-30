@@ -1,9 +1,6 @@
 const prisma = require('../../../prismaClient');
 const openAIService = require("./openai.service");
 
-console.log("AVAILABLE MODELS:");
-console.log(Object.keys(prisma));
-
 class AIResumeAgentService {
 
     async createAgent(userId, payload) {
@@ -15,6 +12,36 @@ class AIResumeAgentService {
                 prompt: payload.prompt
             }
         });
+    }
+
+    async processNewResumeResponse(
+        res, agent, document, sectionState,
+        userMessage, history
+    ) {
+        // 1. Save user message
+        await prisma.aIConversation.create({ ...});
+
+        // 2. Update document immediately
+        const updatedContent = document.content || {};
+        updatedContent[currentSection] = userMessage;
+        await prisma.document.update({
+            where: { id: document.id },
+            data: { content: updatedContent }
+        });
+
+        // 3. Track completion
+        const completedSections = [...sectionState.completedSections];
+
+        // 4. Decide next action
+        if (allRequired) {
+            // Generate final resume
+            const resumeJson = await this.generateResumeJson(updatedContent);
+        } else {
+            // Ask next section
+            const nextSection = this.REQUIRED_SECTIONS[nextIndex];
+            const prompt = this.generateSectionPrompt(nextSection);
+            await prisma.aIConversation.create({ ...});
+        }
     }
 
     async getAgents(userId) {

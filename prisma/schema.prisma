@@ -14,7 +14,7 @@ model User {
   password      String?
   is_verifyed   Boolean  @default(false)
   refreshToken  String?
-  freeTrials    Int      @default(3)
+  freeTrials    Int      @default(3000)
   subscriptions Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -24,6 +24,7 @@ model User {
   documents           Document[]
   aiResumeAgents      AIResumeAgent[]
   interviews          AIInterview[]
+  aiConversations AIConversation[]
 }
 
 model Resend {
@@ -78,6 +79,7 @@ model Document {
   filterType     FilterType   @default(NAME)
   documentType   DocumentType
   downloadsLeft  Int          @default(3)
+  
   content        Json?
   sectionContent String?
   createdAt      DateTime     @default(now())
@@ -85,6 +87,7 @@ model Document {
 
   resumeAnalysis ResumeAnalysis[]
   interviews     AIInterview[]
+  conversations AIConversation[]
 }
 
 model Subscription {
@@ -113,16 +116,50 @@ model AIResumeAgent {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
 
-  conversations AIConversation[]
+enum AIConversationStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
 }
 
 model AIConversation {
-  id      String        @id @default(uuid())
-  agentId String
-  agent   AIResumeAgent @relation(fields: [agentId], references: [id])
 
-  role    String
+  id String @id @default(uuid())
+
+  userId String
+  user User @relation(fields:[userId],references:[id])
+
+  title String?
+
+  documentId String?
+  document Document? @relation(fields:[documentId],references:[id])
+
+  status AIConversationStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages AIMessage[]
+}
+
+enum AIMessageRole{
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model AIMessage{
+
+  id String @id @default(uuid())
+
+  conversationId String
+
+  conversation AIConversation @relation(fields:[conversationId],references:[id])
+
+  role AIMessageRole
+
   content Json
 
   createdAt DateTime @default(now())
