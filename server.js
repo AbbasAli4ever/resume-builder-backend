@@ -93,8 +93,8 @@ const swaggerOptions = {
   },
   apis: [
     './routes/*.js',
+    './modules/ai-resume-agent-old/routes/*.js',
     './modules/ai-resume-agent/routes/*.js',
-    './modules/ai-agent/routes/*.js',
     './modules/ai-interview/routes/*.js',
   ],
 };
