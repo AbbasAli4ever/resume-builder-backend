@@ -2,6 +2,11 @@ const prisma = require('../../../prismaClient');
 
 const AIAgentService = require("../services/aiAgent.service");
 const SSE = require("../utils/aiAgent.sse");
+const {
+    SyntaxilitYAPIResponseManager,
+    PaginationHelper
+} = require("../../../syntaxility-api-response-manager");
+
 
 class AIAgentController {
 
@@ -31,47 +36,73 @@ class AIAgentController {
 
         try {
 
-            const conversations = await prisma.aIConversation.findMany({
+            const { page, limit, skip } =
+                PaginationHelper.getPaginationParams(req);
 
-                where: {
-                    userId: req.userId
-                },
+            const where = {
+                userId: req.userId
+            };
 
-                orderBy: {
-                    updatedAt: "desc"
-                },
+            const [conversations, total] = await Promise.all([
 
-                select: {
-                    id: true,
-                    title: true,
-                    status: true,
-                    documentId: true,
-                    createdAt: true,
-                    updatedAt: true,
-                    _count: {
-                        select: {
-                            messages: true
+                prisma.aIConversation.findMany({
+
+                    where,
+
+                    skip,
+                    take: limit,
+
+                    orderBy: {
+                        updatedAt: "desc"
+                    },
+
+                    select: {
+
+                        id: true,
+                        title: true,
+                        status: true,
+
+                        documentId: true,
+
+                        createdAt: true,
+                        updatedAt: true,
+
+                        _count: {
+                            select: {
+                                messages: true
+                            }
                         }
+
                     }
-                }
 
-            });
+                }),
 
-            return res.status(200).json({
+                prisma.aIConversation.count({
+                    where
+                })
 
-                success: true,
-                data: conversations
+            ]);
 
-            });
+            const metadata =
+                PaginationHelper.buildPaginationResponse(
+                    conversations,
+                    total,
+                    page,
+                    limit
+                );
+
+            return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+                res,
+                metadata,
+                "Conversations fetched successfully."
+            );
 
         } catch (error) {
 
-            return res.status(500).json({
-
-                success: false,
-                message: error.message
-
-            });
+            return SyntaxilitYAPIResponseManager.HTTP_500_INTERNAL_SERVER_ERROR(
+                res,
+                error.message
+            );
 
         }
 
@@ -84,65 +115,98 @@ class AIAgentController {
 
         try {
 
-            const conversation = await prisma.aIConversation.findFirst({
+            const conversation =
+                await prisma.aIConversation.findFirst({
 
-                where: {
-
-                    id: req.params.id,
-                    userId: req.userId
-
-                },
-
-                include: {
-
-                    document: {
-
-                        select: {
-                            id: true,
-                            name: true,
-                            documentType: true
-                        }
-
+                    where: {
+                        id: req.params.id,
+                        userId: req.userId
                     },
 
-                    messages: {
+                    include: {
 
-                        orderBy: {
-                            createdAt: "asc"
+                        document: {
+
+                            select: {
+
+                                id: true,
+                                name: true,
+                                documentType: true
+
+                            }
+
+                        },
+
+                        messages: {
+
+                            orderBy: {
+                                createdAt: "asc"
+                            }
+
                         }
 
                     }
 
-                }
-
-            });
+                });
 
             if (!conversation) {
 
-                return res.status(404).json({
-
-                    success: false,
-                    message: "Conversation not found."
-
-                });
+                return SyntaxilitYAPIResponseManager.HTTP_404_NOT_FOUND(
+                    res,
+                    "Conversation not found."
+                );
 
             }
 
-            return res.status(200).json({
+            const formattedMessages =
+                conversation.messages.map(message => ({
 
-                success: true,
-                data: conversation
+                    id: message.id,
 
-            });
+                    role: message.role.toLowerCase(),
+
+                    content:
+                        message.content?.response ??
+                        message.content?.prompt ??
+                        message.content?.text ??
+                        message.content,
+
+                    createdAt: message.createdAt
+
+                }));
+
+            const response = {
+
+                id: conversation.id,
+
+                title: conversation.title,
+
+                status: conversation.status,
+
+                document: conversation.document,
+
+                createdAt: conversation.createdAt,
+
+                updatedAt: conversation.updatedAt,
+
+                totalMessages: formattedMessages.length,
+
+                messages: formattedMessages
+
+            };
+
+            return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+                res,
+                response,
+                "Conversation fetched successfully."
+            );
 
         } catch (error) {
 
-            return res.status(500).json({
-
-                success: false,
-                message: error.message
-
-            });
+            return SyntaxilitYAPIResponseManager.HTTP_500_INTERNAL_SERVER_ERROR(
+                res,
+                error.message
+            );
 
         }
 
