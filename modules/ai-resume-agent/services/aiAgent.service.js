@@ -1,4 +1,4 @@
-const prisma = require("../../../config/prisma");
+const prisma = require('../../../prismaClient');
 
 const openAIService = require("./openAI.service");
 const SSE = require("../utils/aiAgent.sse");
