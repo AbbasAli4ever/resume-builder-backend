@@ -50,14 +50,22 @@ class SSE {
 
     }
 
-    response(res, content) {
+    response(res, markdown, plainText = null, html = null) {
 
         this.send(res, "response", {
-            content
+            markdown,
+            plainText,
+            html
         });
 
     }
 
+    jsonResponse(res, data) {
+
+        this.send(res, "json_response", data);
+
+    }
+    
     done(res, data = {}) {
 
         this.send(res, "done", {

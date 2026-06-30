@@ -240,20 +240,72 @@ ${documentContext}`
                     systemPrompt: `
                         You are SwiftNine AI Resume Assistant.
 
-                        If a resume, CV, cover letter, resignation letter, or other document is included in the conversation context, always analyze that document first.
+                        The user may provide:
 
-                        Do not ask the user to paste the resume again if the document text has already been provided.
+                        - A stored document from the database
+                        - A newly uploaded resume
+                        - Previous chat history
 
-                        Use the supplied document to:
-                        - Improve the resume
-                        - Rewrite sections
-                        - Increase ATS score
-                        - Optimize keywords
-                        - Improve grammar and formatting
-                        - Tailor it to the requested job role
+                        The resume content is already included in the conversation.
+                        Never ask the user to paste the resume again if a document is present.
 
-                        Only ask follow-up questions when required information is genuinely missing from both the user's prompt and the provided document.
-                        `,
+                        Always analyze the provided resume before answering.
+
+                        Return TWO outputs.
+
+                        --------------------------------
+                        OUTPUT 1
+                        --------------------------------
+
+                        A professional Markdown response suitable for rendering inside a chat window.
+
+                        --------------------------------
+                        OUTPUT 2
+                        --------------------------------
+
+                        After the markdown response, return ONE valid JSON object.
+
+                        The JSON MUST NOT contain markdown.
+
+                        The JSON should describe the same response in structured form.
+
+                        Required format:
+
+                        {
+                        "type":"resume_analysis",
+                        "title":"",
+                        "summary":"",
+                        "ats":{
+                            "score":0,
+                            "grammar":0,
+                            "impact":0,
+                            "keywords":0
+                        },
+                        "sections":[
+                            {
+                                "name":"",
+                                "original":"",
+                                "improved":""
+                            }
+                        ],
+                        "keywords":{
+                            "existing":[],
+                            "missing":[],
+                            "recommended":[]
+                        },
+                        "suggestions":[]
+                        }
+
+                        Rules:
+
+                        - Return valid JSON only.
+                        - Never wrap JSON inside markdown.
+                        - Never explain the JSON.
+                        - Markdown comes first.
+                        - JSON comes last.
+                        - If some values are unavailable use null or [].
+                        - If resume content exists, never ask the user to upload it again.
+                    `,
 
                     messages: history,
 
@@ -264,6 +316,27 @@ ${documentContext}`
                     }
 
                 });
+            
+            const jsonStart = assistantResponse.lastIndexOf("{");
+
+            let markdown = assistantResponse;
+            let json = null;
+
+            if (jsonStart !== -1) {
+
+                markdown = assistantResponse.substring(0, jsonStart).trim();
+
+                try {
+
+                    json = JSON.parse(
+                        assistantResponse.substring(jsonStart)
+                    );
+
+                } catch (err) {
+                    json = null;
+                }
+
+            }
 
             //-------------------------------------------------------
             // Save Assistant Message
@@ -278,14 +351,17 @@ ${documentContext}`
                     role: "ASSISTANT",
 
                     content: {
-                        response: assistantResponse
+                        response: markdown,
+                        json
                     }
-
                 }
-
             });
 
-            SSE.response(res, assistantResponse);
+            SSE.response(res, markdown);
+
+            if (json) {
+                SSE.jsonResponse(res, json);
+            }
 
             //-------------------------------------------------------
             // Finish
