@@ -14,7 +14,6 @@ class OpenAIService {
 
         const stream = await client.chat.completions.create({
             model: process.env.OPENAI_MODEL || "gpt-5.5",
-            temperature: 0.7,
             stream: true,
             messages: [
                 {
