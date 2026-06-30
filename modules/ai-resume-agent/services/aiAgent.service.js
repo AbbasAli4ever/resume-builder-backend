@@ -99,10 +99,21 @@ class AIAgentService {
 
                 if (document.content) {
 
+                    // if (typeof document.content === "string") {
+                    //     documentContext += "\n" + document.content;
+                    // } else {
+                    //     documentContext += "\n" + JSON.stringify(document.content);
+                    // }
+
                     if (typeof document.content === "string") {
-                        documentContext += "\n" + document.content;
-                    } else {
-                        documentContext += "\n" + JSON.stringify(document.content);
+
+                        documentContext += document.content;
+
+                    }
+                    else if (document.content?.text) {
+
+                        documentContext += document.content.text;
+
                     }
 
                 }
@@ -113,10 +124,41 @@ class AIAgentService {
             // Uploaded file
             //-------------------------------------------------------
 
+            // if (req.file) {
+            //     SSE.progress(res, "Reading uploaded document...");
+            //     const extractedText = await documentParser.extract(req.file);
+            //     documentContext += extractedText;
+            // }
+            
             if (req.file) {
+
                 SSE.progress(res, "Reading uploaded document...");
-                const extractedText = await documentParser.extract(req.file);
-                documentContext += extractedText;
+
+                const extracted =
+                    await documentParser.extract(req.file);
+
+                documentContext = extracted;
+
+                if (documentId) {
+
+                    await prisma.document.update({
+
+                        where: {
+                            id: documentId
+                        },
+
+                        data: {
+
+                            content: {
+                                text: extracted
+                            }
+
+                        }
+
+                    });
+
+                }
+
             }
 
             //-------------------------------------------------------
