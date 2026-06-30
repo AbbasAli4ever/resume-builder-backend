@@ -9,7 +9,7 @@ class AIAgentService {
 
         try {
 
-            const userId = req.user.id;
+            const userId = req.userId;
 
             const {
                 prompt,
