@@ -316,28 +316,6 @@ ${documentContext}`
                     }
 
                 });
-            
-            const jsonStart = assistantResponse.lastIndexOf("{");
-            console.log(`assistantResponse: ${assistantResponse}`);
-
-            let markdown = assistantResponse;
-            let json = null;
-
-            if (jsonStart !== -1) {
-
-                markdown = assistantResponse.substring(0, jsonStart).trim();
-
-                try {
-
-                    json = JSON.parse(
-                        assistantResponse.substring(jsonStart)
-                    );
-
-                } catch (err) {
-                    json = null;
-                }
-
-            }
 
             //-------------------------------------------------------
             // Save Assistant Message
@@ -352,17 +330,14 @@ ${documentContext}`
                     role: "ASSISTANT",
 
                     content: {
-                        response: markdown,
-                        json
+                        response: assistantResponse
                     }
+
                 }
+
             });
 
-            SSE.response(res, markdown);
-
-            if (json) {
-                SSE.jsonResponse(res, json);
-            }
+            SSE.response(res, assistantResponse);
 
             //-------------------------------------------------------
             // Finish
