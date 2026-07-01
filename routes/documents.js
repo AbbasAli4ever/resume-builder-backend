@@ -21,29 +21,107 @@ const documentController = require('../controllers/documentController');
  *             type: object
  *             required:
  *               - name
+ *               - sectionId
+ *               - documentType
+ *               - content
  *             properties:
  *               name:
  *                 type: string
- *                 example: "Senior Software Engineer Resume"
+ *                 example: Senior Software Engineer Resume
  *               experience:
  *                 type: integer
+ *                 minimum: 0
  *                 example: 5
  *               sectionId:
  *                 type: string
- *               content:
- *                 type: object
+ *                 format: uuid
+ *                 example: 916d3ff2-b56b-4b67-a7c9-d65963c87d0f
  *               documentType:
  *                 type: string
- *                 enum: [RESUME, COVER_LETTER, RESIGNATION_LETTER]
+ *                 enum:
+ *                   - RESUME
+ *                   - COVER_LETTER
+ *                   - RESIGNATION_LETTER
+ *                 example: RESUME
+ *               content:
+ *                 type: object
+ *                 required:
+ *                   - text
+ *                 properties:
+ *                   text:
+ *                     type: string
+ *                     description: Complete document content in plain text or Markdown.
+ *                     example: |
+ *                       TARIQ MEHMOOD
+ *
+ *                       Senior Software Engineer
+ *
+ *                       ## SUMMARY
+ *                       Senior Software Engineer with 8+ years of experience building scalable web applications, AI-powered systems, and cloud-native solutions.
+ *
+ *                       ## EXPERIENCE
+ *                       Senior Software Engineer
+ *                       Hyetel X
+ *                       Pakistan Air Force
+ *
+ *                       ## SKILLS
+ *                       Node.js
+ *                       Express.js
+ *                       React.js
+ *                       Next.js
+ *                       TypeScript
+ *                       PostgreSQL
+ *                       MongoDB
+ *                       Redis
+ *                       Docker
+ *                       Kubernetes
+ *                       AWS
+ *
+ *                       ## EDUCATION
+ *                       BS Computer Science
+ *           example:
+ *             name: Senior Software Engineer Resume
+ *             experience: 5
+ *             sectionId: 916d3ff2-b56b-4b67-a7c9-d65963c87d0f
+ *             documentType: RESUME
+ *             content:
+ *               text: |
+ *                 TARIQ MEHMOOD
+ *
+ *                 Senior Software Engineer
+ *
+ *                 ## SUMMARY
+ *                 Senior Software Engineer with 8+ years of experience building scalable web applications, AI-powered systems, and cloud-native solutions.
+ *
+ *                 ## EXPERIENCE
+ *                 Senior Software Engineer
+ *                 Hyetel X
+ *                 Pakistan Air Force
+ *
+ *                 ## SKILLS
+ *                 Node.js
+ *                 Express.js
+ *                 React.js
+ *                 Next.js
+ *                 TypeScript
+ *                 PostgreSQL
+ *                 MongoDB
+ *                 Redis
+ *                 Docker
+ *                 Kubernetes
+ *                 AWS
+ *
+ *                 ## EDUCATION
+ *                 BS Computer Science
  *     responses:
  *       201:
- *         description: Document created
+ *         description: Document created successfully.
  *       400:
- *         description: Validation error
+ *         description: Validation error.
  *       401:
- *         description: Unauthorized or logged out
+ *         description: Unauthorized.
  *       403:
- *         description: Insufficient credits
+ *         description: Insufficient credits.
  */
 router.post('/', jwtChecker, creditsChecker, documentController.createDocument);
 

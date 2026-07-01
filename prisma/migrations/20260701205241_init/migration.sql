@@ -1,4 +1,16 @@
 -- CreateEnum
+CREATE TYPE "FilterType" AS ENUM ('NAME', 'CREATED', 'EDITED');
+
+-- CreateEnum
+CREATE TYPE "DocumentType" AS ENUM ('RESUME', 'COVER_LETTER', 'RESIGNATION_LETTER');
+
+-- CreateEnum
+CREATE TYPE "AIConversationStatus" AS ENUM ('ACTIVE', 'COMPLETED', 'ARCHIVED');
+
+-- CreateEnum
+CREATE TYPE "AIMessageRole" AS ENUM ('USER', 'ASSISTANT', 'SYSTEM');
+
+-- CreateEnum
 CREATE TYPE "InterviewStatus" AS ENUM ('DRAFT', 'RESUME_SELECTED', 'JOB_SELECTED', 'READY', 'STARTED', 'PAUSED', 'COMPLETED', 'CANCELLED');
 
 -- CreateEnum
@@ -6,6 +18,88 @@ CREATE TYPE "InterviewDifficulty" AS ENUM ('EASY', 'MEDIUM', 'HARD');
 
 -- CreateEnum
 CREATE TYPE "InterviewType" AS ENUM ('HR', 'TECHNICAL', 'BEHAVIORAL', 'MIXED');
+
+-- CreateTable
+CREATE TABLE "User" (
+    "id" TEXT NOT NULL,
+    "fullName" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "password" TEXT,
+    "is_verifyed" BOOLEAN NOT NULL DEFAULT false,
+    "refreshToken" TEXT,
+    "freeTrials" INTEGER NOT NULL DEFAULT 3000,
+    "subscriptions" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Resend" (
+    "id" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "tries" INTEGER NOT NULL DEFAULT 0,
+    "lastResendAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Resend_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "VerificationCode" (
+    "id" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "codeHash" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "expiresAt" TIMESTAMP(3),
+
+    CONSTRAINT "VerificationCode_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Section" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Section_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Document" (
+    "id" TEXT NOT NULL,
+    "sectionId" TEXT,
+    "userId" TEXT,
+    "name" TEXT NOT NULL,
+    "experience" INTEGER,
+    "filterType" "FilterType" NOT NULL DEFAULT 'NAME',
+    "documentType" "DocumentType" NOT NULL,
+    "downloadsLeft" INTEGER NOT NULL DEFAULT 3,
+    "content" JSONB,
+    "sectionContent" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Document_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Subscription" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "noOfTries" INTEGER NOT NULL,
+    "expiryDate" TIMESTAMP(3) NOT NULL,
+    "startDate" TIMESTAMP(3) NOT NULL,
+    "type" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Subscription_pkey" PRIMARY KEY ("id")
+);
 
 -- CreateTable
 CREATE TABLE "AIResumeAgent" (
@@ -23,12 +117,25 @@ CREATE TABLE "AIResumeAgent" (
 -- CreateTable
 CREATE TABLE "AIConversation" (
     "id" TEXT NOT NULL,
-    "agentId" TEXT NOT NULL,
-    "role" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "title" TEXT,
+    "documentId" TEXT,
+    "status" "AIConversationStatus" NOT NULL DEFAULT 'ACTIVE',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "AIConversation_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AIMessage" (
+    "id" TEXT NOT NULL,
+    "conversationId" TEXT NOT NULL,
+    "role" "AIMessageRole" NOT NULL,
     "content" JSONB NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "AIConversation_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "AIMessage_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -135,16 +242,43 @@ CREATE TABLE "AIInterviewResult" (
 );
 
 -- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Resend_email_key" ON "Resend"("email");
+
+-- CreateIndex
+CREATE INDEX "VerificationCode_email_idx" ON "VerificationCode"("email");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "AIInterviewJob_interviewId_key" ON "AIInterviewJob"("interviewId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "AIInterviewResult_interviewId_key" ON "AIInterviewResult"("interviewId");
 
 -- AddForeignKey
+ALTER TABLE "Section" ADD CONSTRAINT "Section_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Document" ADD CONSTRAINT "Document_sectionId_fkey" FOREIGN KEY ("sectionId") REFERENCES "Section"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Document" ADD CONSTRAINT "Document_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Subscription" ADD CONSTRAINT "Subscription_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "AIResumeAgent" ADD CONSTRAINT "AIResumeAgent_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AIConversation" ADD CONSTRAINT "AIConversation_agentId_fkey" FOREIGN KEY ("agentId") REFERENCES "AIResumeAgent"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "AIConversation" ADD CONSTRAINT "AIConversation_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AIConversation" ADD CONSTRAINT "AIConversation_documentId_fkey" FOREIGN KEY ("documentId") REFERENCES "Document"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AIMessage" ADD CONSTRAINT "AIMessage_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "AIConversation"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ResumeAnalysis" ADD CONSTRAINT "ResumeAnalysis_documentId_fkey" FOREIGN KEY ("documentId") REFERENCES "Document"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
