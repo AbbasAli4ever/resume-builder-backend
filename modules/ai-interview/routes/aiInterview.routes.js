@@ -134,6 +134,108 @@ router.get(
 
 /**
  * @openapi
+ * /api/ai-interviews/{aiInterviewId}/ai-questions:
+ *   post:
+ *     summary: Generate AI Questions
+ *     tags:
+ *       - AI Interviews
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: aiInterviewId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: AI Questions generated successfully
+ *       404:
+ *         description: Interview not found
+ *       401:
+ *         description: Unauthorized
+ *       503:
+ *         description: Service unavailable
+ *       500:
+ *         description: Internal server error
+*/
+router.post(
+    "/:aiInterviewId/ai-questions",
+    jwtChecker,
+    aiInterviewController.GENERATE_AI_QUESTIONS
+);
+
+/**
+ * @openapi
+ * /api/ai-interviews/{answerId}/openai:
+ *   post:
+ *     summary: Evaluate AI Answer
+ *     tags:
+ *       - AI Interviews
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: answerId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: AI Answer evaluated successfully
+ *       404:
+ *         description: Interview not found
+ *       401:
+ *         description: Unauthorized
+ *       503:
+ *         description: Service unavailable
+ *       500:
+ *         description: Internal server error
+*/
+router.post(
+    "/:answerId/openai",
+    jwtChecker,
+    aiInterviewController.EVALUATE_ANSWER
+);
+
+/**
+ * @openapi
+ * /api/ai-interviews/{aiInterviewId}/openai:
+ *   post:
+ *     summary: Generate AI Result
+ *     tags:
+ *       - AI Interviews
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: aiInterviewId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: AI Result generated successfully
+ *       404:
+ *         description: Interview not found
+ *       401:
+ *         description: Unauthorized
+ *       503:
+ *         description: Service unavailable
+ *       500:
+ *         description: Internal server error
+*/
+router.post(
+    "/:aiInterviewId/result/openai",
+    jwtChecker,
+    aiInterviewController.GENERATE_AI_RESULT
+);
+
+/**
+ * @openapi
  * /api/ai-interviews/{id}:
  *   put:
  *     summary: Update AI Interview

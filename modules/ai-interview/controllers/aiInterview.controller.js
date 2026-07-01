@@ -189,3 +189,107 @@ exports.deleteInterview = async (req, res, next) => {
     }
 
 };
+
+/*
+|--------------------------------------------------------------------------
+| GENERATE AI QUESTIONS
+|--------------------------------------------------------------------------
+*/
+
+exports.GENERATE_AI_QUESTIONS = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await interviewService.generateQuestions(
+            userId,
+            req.params.aiInterviewId   // AI Interview ID
+        );
+
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "AI Questions generated successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
+
+/*
+|--------------------------------------------------------------------------
+| EVALUATE ANSWER
+|--------------------------------------------------------------------------
+*/
+exports.EVALUATE_ANSWER = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await interviewService.evaluateAnswer(
+            req.params.answerId   // AI Interview ID
+        );
+
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "Answer evaluated successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
+
+/*
+|--------------------------------------------------------------------------
+| GENERATE AI RESULT
+|--------------------------------------------------------------------------
+*/
+exports.GENERATE_AI_RESULT = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await interviewService.generateResult(
+            req.params.aiInterviewId   // AI Interview ID
+        );
+
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "AI Result generated successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
