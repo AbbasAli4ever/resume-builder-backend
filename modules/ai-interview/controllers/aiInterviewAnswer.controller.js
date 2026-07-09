@@ -191,3 +191,32 @@ exports.getInterviewProgress = async (req, res, next) => {
     }
 
 };
+
+/*
+|--------------------------------------------------------------------------
+| Get Next Unanswered Question
+|--------------------------------------------------------------------------
+*/
+
+exports.getNextQuestion = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await answerService.getNextQuestion(
+            userId,
+            req.params.id
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            result,
+            "Next question fetched successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};

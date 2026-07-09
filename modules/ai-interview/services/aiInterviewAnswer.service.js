@@ -1,4 +1,5 @@
 const prisma = require("../../../prismaClient");
+const createError = require("../validations/get-errors");
 
 class AIInterviewAnswerService {
 
@@ -299,6 +300,62 @@ class AIInterviewAnswerService {
             completed:
                 answeredQuestions === totalQuestions
 
+        };
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Get Next Unanswered Question
+    |--------------------------------------------------------------------------
+    | Returns the lowest-order question that has no answer yet, so a (voice)
+    | client knows what to ask next without diffing lists itself.
+    */
+
+    async getNextQuestion(userId, interviewId) {
+
+        const interview = await prisma.aIInterview.findFirst({
+
+            where: {
+                id: interviewId,
+                userId
+            },
+
+            include: {
+
+                questions: {
+                    orderBy: {
+                        order: "asc"
+                    }
+                },
+
+                answers: true
+
+            }
+
+        });
+
+        if (!interview) {
+            throw createError(404, "Interview not found.");
+        }
+
+        const answeredQuestionIds = new Set(
+            interview.answers.map(a => a.questionId)
+        );
+
+        const nextQuestion = interview.questions.find(
+            q => !answeredQuestionIds.has(q.id)
+        ) || null;
+
+        const remaining = interview.questions.filter(
+            q => !answeredQuestionIds.has(q.id)
+        ).length;
+
+        return {
+            nextQuestion,
+            remaining,
+            completed:
+                interview.questions.length > 0 && remaining === 0
         };
 
     }

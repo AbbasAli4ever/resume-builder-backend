@@ -2,6 +2,19 @@ const express = require("express");
 
 const jwtChecker = require("../../../middleware/jwtChecker");
 const creditsChecker = require("../../../middleware/creditsChecker");
+const upload = require("../../ai-resume-agent/middleware/upload.middleware");
+
+// Wrap multer so file-type / size errors surface as a 400 through the
+// global error handler (which reads err.statusCode) instead of a 500.
+const uploadResumeFile = (req, res, next) => {
+    upload.single("file")(req, res, (err) => {
+        if (err) {
+            err.statusCode = 400;
+            return next(err);
+        }
+        next();
+    });
+};
 
 const aiInterviewController = require("../controllers/aiInterview.controller");
 const aiInterviewResumeController = require("../controllers/aiInterviewResume.controller");
@@ -328,6 +341,38 @@ router.delete(
     aiInterviewController.deleteInterview
 );
 
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/start:
+ *   post:
+ *     summary: Start the interview (set status STARTED and record startedAt)
+ *     description: >
+ *       Marks the interview as STARTED and records the startedAt timestamp the
+ *       first time it is called. Re-calling does not overwrite the original
+ *       start time.
+ *     tags:
+ *       - AI Interviews
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: AI Interview started successfully
+ *       404:
+ *         description: Interview not found
+ */
+router.post(
+    "/:id/start",
+    jwtChecker,
+    aiInterviewController.START_INTERVIEW
+);
+
 
 // +++++++++++++++++++++++++++++++++++++++++
 
@@ -370,6 +415,56 @@ router.delete(
  *       200:
  *         description: Resume assigned successfully
  */
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/resume/upload:
+ *   post:
+ *     summary: Upload a resume file and assign it to the interview
+ *     description: >
+ *       Accepts a PDF or DOCX file (max 10MB), parses it into text, creates a new
+ *       RESUME Document owned by the user, links it to the interview, and sets the
+ *       interview status to RESUME_SELECTED.
+ *     tags:
+ *       - AI Interview Resume
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - file
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *                 description: Resume file (PDF or DOCX, max 10MB)
+ *     responses:
+ *       200:
+ *         description: Resume uploaded and assigned successfully
+ *       400:
+ *         description: Missing/invalid file (wrong type, too large, or unreadable)
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Interview not found
+ */
+router.post(
+    "/:id/resume/upload",
+    jwtChecker,
+    uploadResumeFile,
+    aiInterviewResumeController.uploadResume
+);
+
 router.put(
     "/:id/resume",
     jwtChecker,
@@ -1016,6 +1111,38 @@ router.get(
     "/:id/progress",
     jwtChecker,
     aiInterviewAnswerController.getInterviewProgress
+);
+
+/**
+ * @openapi
+ * /api/ai-interviews/{id}/next-question:
+ *   get:
+ *     summary: Get the next unanswered question for the interview
+ *     description: >
+ *       Returns the lowest-order question that has no answer yet, so a client
+ *       (e.g. the voice agent) knows what to ask next. When every question is
+ *       answered, `nextQuestion` is null and `completed` is true.
+ *     tags:
+ *       - AI Interview Answers
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Interview ID
+ *     responses:
+ *       200:
+ *         description: Next question fetched successfully
+ *       404:
+ *         description: Interview not found
+ */
+router.get(
+    "/:id/next-question",
+    jwtChecker,
+    aiInterviewAnswerController.getNextQuestion
 );
 
 // ++++++++++++++++++++++++++++++++++++++++

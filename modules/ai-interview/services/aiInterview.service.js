@@ -1,5 +1,6 @@
 const prisma = require('../../../prismaClient');
 const openAI = require("./openai.service");
+const createError = require("../validations/get-errors");
 
 
 class AIInterviewService {
@@ -143,6 +144,17 @@ class AIInterviewService {
 
     async updateInterview(userId, interviewId, payload) {
 
+        const interview = await prisma.aIInterview.findFirst({
+            where: {
+                id: interviewId,
+                userId
+            }
+        });
+
+        if (!interview) {
+            throw createError(404, "Interview not found.");
+        }
+
         return prisma.aIInterview.update({
 
             where: {
@@ -162,6 +174,45 @@ class AIInterviewService {
                 totalQuestions: payload.totalQuestions,
 
                 status: payload.status
+
+            }
+
+        });
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Start Interview
+    |--------------------------------------------------------------------------
+    | Marks the interview as STARTED and records startedAt (once). Re-calling
+    | does not overwrite the original start time.
+    */
+
+    async startInterview(userId, interviewId) {
+
+        const interview = await prisma.aIInterview.findFirst({
+            where: {
+                id: interviewId,
+                userId
+            }
+        });
+
+        if (!interview) {
+            throw createError(404, "Interview not found.");
+        }
+
+        return prisma.aIInterview.update({
+
+            where: {
+                id: interviewId
+            },
+
+            data: {
+
+                status: "STARTED",
+
+                startedAt: interview.startedAt || new Date()
 
             }
 
@@ -288,7 +339,7 @@ class AIInterviewService {
     | EVALUATE ANSWER
     |--------------------------------------------------------------------------
     */
-    async evaluateAnswer(answerId) {
+    async evaluateAnswer(userId, answerId) {
 
         const answer = await prisma.aIInterviewAnswer.findUnique({
 
@@ -297,21 +348,26 @@ class AIInterviewService {
             },
 
             include: {
-                question: true
+                question: true,
+                interview: true
             }
 
         });
 
         if (!answer) {
-            throw new Error("Interview answer not found.");
+            throw createError(404, "Interview answer not found.");
+        }
+
+        if (!answer.interview || answer.interview.userId !== userId) {
+            throw createError(404, "Interview answer not found.");
         }
 
         if (!answer.question) {
-            throw new Error("Interview question not found.");
+            throw createError(404, "Interview question not found.");
         }
 
         if (!answer.answer) {
-            throw new Error("Answer has not been submitted yet.");
+            throw createError(400, "Answer has not been submitted yet.");
         }
 
         const ai = await openAI.evaluateAnswer(
@@ -350,12 +406,13 @@ class AIInterviewService {
     | GENERATE AI RESULT
     |--------------------------------------------------------------------------
     */
-    async generateResult(interviewId) {
+    async generateResult(userId, interviewId) {
 
-        const interview = await prisma.aIInterview.findUnique({
+        const interview = await prisma.aIInterview.findFirst({
 
             where: {
-                id: interviewId
+                id: interviewId,
+                userId
             },
 
             include: {
@@ -381,23 +438,23 @@ class AIInterviewService {
         });
 
         if (!interview) {
-            throw new Error("Interview not found.");
+            throw createError(404, "Interview not found.");
         }
 
         if (!interview.job) {
-            throw new Error("Job description not found.");
+            throw createError(400, "Job description not found.");
         }
 
         if (!interview.resume) {
-            throw new Error("Resume not found.");
+            throw createError(400, "Resume not found.");
         }
 
         if (interview.questions.length === 0) {
-            throw new Error("Interview questions have not been generated.");
+            throw createError(400, "Interview questions have not been generated.");
         }
 
         if (interview.answers.length === 0) {
-            throw new Error("Interview answers have not been submitted.");
+            throw createError(400, "Interview answers have not been submitted.");
         }
 
         const unanswered = interview.questions.filter(
@@ -405,7 +462,8 @@ class AIInterviewService {
         );
 
         if (unanswered.length > 0) {
-            throw new Error(
+            throw createError(
+                400,
                 `${unanswered.length} interview question(s) are unanswered.`
             );
         }
@@ -415,7 +473,8 @@ class AIInterviewService {
         );
 
         if (invalidAnswers.length > 0) {
-            throw new Error(
+            throw createError(
+                400,
                 "Some interview answers are invalid or missing."
             );
         }

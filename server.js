@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const sectionRoutes = require('./routes/sections');
 const documentRoutes = require('./routes/documents');
 const meRoutes = require('./routes/me');
+const voiceRoutes = require('./routes/voice');
 const aiAgentRoutes = require('./modules/ai-resume-agent/routes/aiAgent.routes');
 const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.routes');
 const { SyntaxilitYAPIResponseManager } = require('./syntaxility-api-response-manager');
@@ -106,6 +107,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/sections', sectionRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/me', meRoutes);
+app.use('/api/voice', voiceRoutes);
 
 // AI 
 app.use('/api/ai-agent', aiAgentRoutes);

@@ -238,7 +238,8 @@ exports.EVALUATE_ANSWER = async (req, res, next) => {
     try {
 
         const result = await interviewService.evaluateAnswer(
-            req.params.answerId   // AI Interview ID
+            userId,
+            req.params.answerId   // AI Interview Answer ID
         );
 
         const metadata = PaginationHelper.buildPaginationResponse(
@@ -272,6 +273,7 @@ exports.GENERATE_AI_RESULT = async (req, res, next) => {
     try {
 
         const result = await interviewService.generateResult(
+            userId,
             req.params.aiInterviewId   // AI Interview ID
         );
 
@@ -286,6 +288,41 @@ exports.GENERATE_AI_RESULT = async (req, res, next) => {
             res,
             metadata,
             "AI Result generated successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
+
+/*
+|--------------------------------------------------------------------------
+| START INTERVIEW
+|--------------------------------------------------------------------------
+*/
+exports.START_INTERVIEW = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const interview = await interviewService.startInterview(
+            userId,
+            req.params.id
+        );
+
+        const metadata = PaginationHelper.buildPaginationResponse(
+            interview,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "AI Interview started successfully."
         );
 
     } catch (error) {

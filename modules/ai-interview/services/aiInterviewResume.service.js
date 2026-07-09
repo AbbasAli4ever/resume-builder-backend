@@ -1,6 +1,72 @@
 const prisma = require("../../../prismaClient");
+const documentParser = require("../../ai-resume-agent/utils/documentParser");
+const createError = require("../validations/get-errors");
 
 class AIInterviewResumeService {
+
+    /*
+    |--------------------------------------------------------------------------
+    | Upload & Assign Resume
+    |--------------------------------------------------------------------------
+    | Parses an uploaded PDF/DOCX into a new RESUME Document, links it to the
+    | interview, and sets the interview status to RESUME_SELECTED.
+    */
+
+    async uploadAndAssignResume(userId, interviewId, file) {
+
+        if (!file) {
+            throw createError(400, "Resume file is required.");
+        }
+
+        const interview = await prisma.aIInterview.findFirst({
+            where: {
+                id: interviewId,
+                userId
+            }
+        });
+
+        if (!interview) {
+            throw createError(404, "Interview not found.");
+        }
+
+        let extractedText;
+
+        try {
+            extractedText = await documentParser.extract(file);
+        } catch (err) {
+            throw createError(400, "Unable to read the uploaded document.");
+        }
+
+        // Derive a readable document name from the uploaded file name.
+        const baseName = (file.originalname || "Uploaded Resume")
+            .replace(/\.[^.]+$/, "")
+            .trim() || "Uploaded Resume";
+
+        const document = await prisma.document.create({
+            data: {
+                userId,
+                name: baseName,
+                documentType: "RESUME",
+                content: {
+                    text: extractedText
+                }
+            }
+        });
+
+        return prisma.aIInterview.update({
+            where: {
+                id: interviewId
+            },
+            data: {
+                resumeId: document.id,
+                status: "RESUME_SELECTED"
+            },
+            include: {
+                resume: true
+            }
+        });
+
+    }
 
     /*
     |--------------------------------------------------------------------------

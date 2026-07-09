@@ -7,6 +7,43 @@ const {
 
 /*
 |--------------------------------------------------------------------------
+| Upload & Assign Resume
+|--------------------------------------------------------------------------
+*/
+
+exports.uploadResume = async (req, res, next) => {
+
+    const userId = req.userId;
+
+    try {
+
+        const result = await resumeService.uploadAndAssignResume(
+            userId,
+            req.params.id,
+            req.file
+        );
+
+        const metadata = PaginationHelper.buildPaginationResponse(
+            result,
+            1,
+            1,
+            1
+        );
+
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(
+            res,
+            metadata,
+            "Resume uploaded and assigned successfully."
+        );
+
+    } catch (error) {
+        next(error);
+    }
+
+};
+
+/*
+|--------------------------------------------------------------------------
 | Assign Resume
 |--------------------------------------------------------------------------
 */

@@ -293,7 +293,89 @@ ${documentContext}`
                             "missing":[],
                             "recommended":[]
                         },
-                        "suggestions":[]
+                        "suggestions":[],
+                        "resume":{
+                            "contact":{
+                                "fullName":"",
+                                "email":"",
+                                "phone":"",
+                                "linkedIn":"",
+                                "personalWebsite":"",
+                                "country":"",
+                                "state":""
+                            },
+                            "summaries":[
+                                {
+                                    "label":"",
+                                    "content":""
+                                }
+                            ],
+                            "experiences":[
+                                {
+                                    "title":"",
+                                    "company":"",
+                                    "location":"",
+                                    "startDate":"",
+                                    "endDate":"",
+                                    "description":"",
+                                    "companyDesc":""
+                                }
+                            ],
+                            "educations":[
+                                {
+                                    "degree":"",
+                                    "school":"",
+                                    "location":"",
+                                    "year":"",
+                                    "minor":"",
+                                    "gpa":"",
+                                    "additionalInfo":""
+                                }
+                            ],
+                            "skillSets":[
+                                {
+                                    "category":"",
+                                    "content":""
+                                }
+                            ],
+                            "projects":[
+                                {
+                                    "title":"",
+                                    "organization":"",
+                                    "startDate":"",
+                                    "endDate":"",
+                                    "url":"",
+                                    "description":""
+                                }
+                            ],
+                            "certifications":[
+                                {
+                                    "name":"",
+                                    "issuer":"",
+                                    "year":"",
+                                    "relevance":""
+                                }
+                            ],
+                            "coursework":[
+                                {
+                                    "name":"",
+                                    "institution":"",
+                                    "year":"",
+                                    "skill":"",
+                                    "application":""
+                                }
+                            ],
+                            "involvement":[
+                                {
+                                    "role":"",
+                                    "organization":"",
+                                    "startDate":"",
+                                    "endDate":"",
+                                    "college":"",
+                                    "description":""
+                                }
+                            ]
+                        }
                         }
 
                         Rules:
@@ -305,6 +387,35 @@ ${documentContext}`
                         - JSON comes last.
                         - If some values are unavailable use null or [].
                         - If resume content exists, never ask the user to upload it again.
+
+                        --------------------------------
+                        RESUME OBJECT RULES (the "resume" key)
+                        --------------------------------
+
+                        The "resume" object holds the corrected/improved resume in structured form,
+                        using these exact keys: contact, summaries, experiences, educations,
+                        skillSets, projects, certifications, coursework, involvement.
+
+                        - Use the EXACT field names shown in the format above. Do not rename, do not
+                          re-nest, do not add extra fields.
+                        - Never include any "id" or "_id" field anywhere inside "resume".
+                        - All scalar values are STRINGS. For unknown values use "" (empty string),
+                          NOT null and NOT a number. This applies to "year" and "gpa" too.
+                        - Dates must be "YYYY-MM" strings only (e.g. "2023-10"). No day, no free text.
+                        - For an ongoing / present role, set "endDate" to "" (empty string).
+                        - Bullet fields ("description", "additionalInfo", "relevance",
+                          "application") must be ONE string with each bullet on its own line,
+                          prefixed with "• " and separated by \n.
+                          Example: "• Built X\n• Reduced Y by 30%".
+                        - "skillSets[].content" is a SINGLE comma-separated string per category
+                          (NOT an array). Use one skillSet object per category
+                          (e.g. Languages, Frameworks, Tools).
+                        - Every section array is optional: OMIT a whole key entirely if there is
+                          nothing for it.
+                        - If the user provided an EXISTING document to edit, include ONLY the
+                          sections you actually changed and omit the rest, so the user's current
+                          data is preserved. For a newly uploaded resume, return ALL sections you
+                          could extract.
                     `,
 
                     messages: history,
