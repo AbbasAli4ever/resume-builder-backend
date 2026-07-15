@@ -1,4 +1,5 @@
 const prisma = require('../prismaClient');
+const { persistAtsScore } = require('../utils/persistAtsScore');
 
 exports.createDocument = async (req, res) => {
   try {
@@ -28,6 +29,16 @@ exports.createDocument = async (req, res) => {
     };
 
     const document = await prisma.document.create({ data: docData });
+
+    // Deterministic ATS scoring for resumes (best-effort; never fails the create).
+    if (document.documentType === 'RESUME') {
+      try {
+        await persistAtsScore(document.id, document.content);
+      } catch (scoreErr) {
+        console.error('createDocument ATS scoring error:', scoreErr);
+      }
+    }
+
     return res.status(201).json({ message: 'Document created.', document });
   } catch (err) {
     console.error('createDocument error:', err);
@@ -78,6 +89,16 @@ exports.createDocument = async (req, res) => {
       if (Object.keys(data).length === 0) return res.status(400).json({ error: 'No updates provided.' });
 
       const updated = await prisma.document.update({ where: { id: document.id }, data });
+
+      // Re-score when a resume's content changed (best-effort; never fails the update).
+      if (updated.documentType === 'RESUME' && typeof content !== 'undefined') {
+        try {
+          await persistAtsScore(updated.id, updated.content);
+        } catch (scoreErr) {
+          console.error('updateDocument ATS scoring error:', scoreErr);
+        }
+      }
+
       return res.status(200).json({ message: 'Document updated.', document: updated });
     } catch (err) {
       console.error('updateDocument error:', err);
@@ -93,14 +114,49 @@ exports.createDocument = async (req, res) => {
       const userId = req.userId;
       if (!userId) return res.status(401).json({ error: 'Unauthorized.' });
 
-      const document = await prisma.document.findUnique({ where: { id }, include: { section: true } });
+      const document = await prisma.document.findUnique({
+        where: { id },
+        include: { section: true, resumeAnalysis: true },
+      });
       if (!document) return res.status(404).json({ error: 'Document not found.' });
       if (document.userId !== userId) return res.status(403).json({ error: 'Forbidden.' });
 
-      return res.status(200).json({ document });
+      // Flatten the one-per-document analysis relation into a single object (or null).
+      const { resumeAnalysis, ...rest } = document;
+      const responseDoc = {
+        ...rest,
+        resumeAnalysis: Array.isArray(resumeAnalysis) ? resumeAnalysis[0] || null : resumeAnalysis || null,
+      };
+
+      return res.status(200).json({ document: responseDoc });
     } catch (err) {
       console.error('getDocumentById error:', err);
       return res.status(500).json({ error: 'Unable to fetch document.' });
+    }
+  };
+
+  exports.getAtsScore = async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!id) return res.status(400).json({ error: 'Document id required.' });
+
+      const userId = req.userId;
+      if (!userId) return res.status(401).json({ error: 'Unauthorized.' });
+
+      const document = await prisma.document.findUnique({
+        where: { id },
+        select: { id: true, userId: true },
+      });
+      if (!document) return res.status(404).json({ error: 'Document not found.' });
+      if (document.userId !== userId) return res.status(403).json({ error: 'Forbidden.' });
+
+      const analysis = await prisma.resumeAnalysis.findUnique({ where: { documentId: id } });
+
+      // null when the resume has not been scored yet.
+      return res.status(200).json({ documentId: id, atsScore: analysis });
+    } catch (err) {
+      console.error('getAtsScore error:', err);
+      return res.status(500).json({ error: 'Unable to fetch ATS score.' });
     }
   };
 

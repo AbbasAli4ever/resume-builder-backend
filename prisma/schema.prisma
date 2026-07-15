@@ -168,7 +168,7 @@ model AIMessage{
 model ResumeAnalysis {
   id String @id @default(uuid())
 
-  documentId String
+  documentId String   @unique
   document   Document @relation(fields: [documentId], references: [id])
 
   atsScore     Int?
@@ -178,7 +178,10 @@ model ResumeAnalysis {
 
   recommendations Json?
 
+  scoreVersion Int @default(1)
+
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model ResumeTarget {

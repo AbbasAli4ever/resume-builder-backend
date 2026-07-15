@@ -33,31 +33,66 @@ class OpenAIService {
 
     async generateQuestions(resume, job, interview) {
 
+        const count = interview?.totalQuestions || 10;
+        const difficulty = (interview?.difficulty || "MEDIUM").toUpperCase();
+        const interviewType = (interview?.interviewType || "MIXED").toUpperCase();
+
+        // Normalize resume text (content may be { text } or a raw string).
+        const resumeText =
+            resume == null
+                ? ""
+                : typeof resume === "string"
+                    ? resume
+                    : (resume.text || JSON.stringify(resume));
+
+        const hasJob = !!(job && (job.jobTitle || job.jobDescription));
+
+        const systemPrompt = `
+You are an expert interviewer who designs sharp, role-specific interview questions that genuinely test a candidate's competence.
+
+Your goal: generate EXACTLY ${count} interview questions for THIS specific candidate, deeply tailored to the skills, tools, projects, employers, and achievements that appear in their resume. The questions must let an interviewer evaluate whether the candidate ACTUALLY has the experience their resume claims.
+
+ADAPT TO THE CANDIDATE'S FIELD:
+- First infer the candidate's domain from the resume (e.g. software engineering, warehouse/logistics, sales, finance, healthcare, design, etc.). Do NOT assume software.
+- Ask questions using that field's real concepts, tools, metrics, and workflows. "Technical" means technical FOR THEIR FIELD (a warehouse associate gets logistics/safety/throughput questions; a backend engineer gets systems/language/architecture questions).
+
+GROUND EVERY QUESTION IN THE RESUME:
+- Reference the candidate's ACTUAL listed skills, tools, technologies, certifications, employers, responsibilities, and quantified achievements.
+- Probe depth: ask HOW and WHY they did things they claim, trade-offs they faced, and specifics only someone who really did the work would know. Turn vague resume lines into concrete competence checks.
+- Prefer questions that expose real understanding over trivia or generic "tell me about yourself" filler. Avoid generic questions that could be asked of anyone.
+
+DIFFICULTY = ${difficulty}:
+- EASY: fundamentals and day-to-day competence in their field.
+- MEDIUM: applied problem-solving, trade-offs, and moderately deep scenarios from their experience.
+- HARD: deep expertise, edge cases, system/scenario design, and senior-level judgment.
+
+INTERVIEW TYPE = ${interviewType}:
+- TECHNICAL: hands-on, field-specific competence and problem-solving.
+- BEHAVIORAL: STAR-style situational questions drawn from their real history and achievements.
+- HR: motivation, role fit, and culture — still referencing their background.
+- MIXED: a balanced spread across the above, weighted toward evaluating real skill.
+
+${hasJob ? "A JOB DESCRIPTION is provided: bias the questions toward the skills and responsibilities the job requires, while still grounding them in the candidate's resume." : "NO job description is provided: build the questions purely from the candidate's resume."}
+
+For each question also provide a concise "expectedAnswer" describing what a strong answer would contain (used to evaluate the candidate later).
+
+Return EXACTLY ${count} questions as valid JSON only.
+`;
+
         return this.json(
             [
                 {
                     role: "system",
-                    content: `
-                    You are a Senior Technical Interviewer.
-
-                    Generate interview questions.
-
-                    Use:
-
-                    - Resume
-                    - Job Description
-                    - Difficulty
-                    - Interview Type
-
-                    Return only JSON.
-                    `
+                    content: systemPrompt
                 },
                 {
                     role: "user",
                     content: JSON.stringify({
-                        resume,
-                        job,
-                        interview
+                        resume: resumeText,
+                        job: hasJob ? job : null,
+                        difficulty,
+                        interviewType,
+                        totalQuestions: count
                     })
                 }
             ],

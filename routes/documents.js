@@ -200,6 +200,39 @@ router.get('/:id/downloads', jwtChecker, documentController.getDocumentDownloads
 
 /**
  * @openapi
+ * /api/documents/{id}/ats-score:
+ *   get:
+ *     summary: Get the saved deterministic ATS score for a resume document.
+ *     description: >
+ *       Returns the persisted ResumeAnalysis for the document (atsScore, grammarScore,
+ *       keywordScore, impactScore, recommendations, scoreVersion), or null if the resume
+ *       has not been scored yet. Scores are computed deterministically on document
+ *       create/update, so the same resume content always yields the same score.
+ *     tags:
+ *       - Documents
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Document id
+ *     responses:
+ *       200:
+ *         description: The saved ATS analysis (or null if not scored)
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden (not the owner)
+ *       404:
+ *         description: Document not found
+ */
+router.get('/:id/ats-score', jwtChecker, documentController.getAtsScore);
+
+/**
+ * @openapi
  * /api/documents/{id}/download:
  *   patch:
  *     summary: Decrement the remaining downloads for a document owned by the authenticated user.
