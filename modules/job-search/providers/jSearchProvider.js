@@ -10,7 +10,23 @@ const JSEARCH_SEARCH_PATH = "/search-v2";
 // our own page/pageSize contract by requesting enough batches (num_pages) to
 // cover the requested page, then slicing locally in the service.
 const JSEARCH_RESULTS_PER_BATCH = 10;
-const MAX_NUM_PAGES = 10;
+
+// Cap how many batches we ever ask JSearch to concatenate. Upstream latency
+// grows with num_pages, so this bounds the worst-case request time; deep
+// pagination beyond it simply reports no further pages. 7 covers page 1 at the
+// max pageSize (50 → 5 batches) plus the hasNextPage headroom batch.
+const MAX_NUM_PAGES = 7;
+
+// The upstream timeout MUST scale with num_pages: JSearch fetches num_pages
+// concatenated batches server-side, so a timeout that's fine for 1 batch falsely
+// times out at 5+. Budget a base plus a per-extra-batch allowance, capped. Paired
+// with retry-on-timeout being disabled (httpClient.js) so a slow request gets one
+// attempt with enough budget rather than two with too little.
+// Sized from observed live latency (num_pages=5 ≈ 21s, num_pages=7 ≈ 33s) plus
+// ~30-50% headroom for JSearch's variability, so a single attempt reliably fits.
+const BASE_TIMEOUT_MS = 12000;
+const PER_BATCH_TIMEOUT_MS = 5000;
+const MAX_TIMEOUT_MS = 50000;
 
 const EMPLOYMENT_TYPE_MAP = {
     FULLTIME: "FULLTIME",
@@ -27,6 +43,14 @@ function computeNumPages(page, pageSize) {
     // hasNextPage instead of guessing at the boundary.
     return Math.min(minimalPages + 1, MAX_NUM_PAGES);
 
+}
+
+// Scale the request timeout to the number of batches JSearch will concatenate.
+function computeTimeout(numPages) {
+    return Math.min(
+        BASE_TIMEOUT_MS + (numPages - 1) * PER_BATCH_TIMEOUT_MS,
+        MAX_TIMEOUT_MS
+    );
 }
 
 function buildHeaders() {
@@ -114,12 +138,19 @@ async function searchJobs(params) {
     let response;
 
     try {
-        response = await requestWithRetry({
-            method: "GET",
-            url: buildBaseUrl(),
-            headers,
-            params: queryParams
-        });
+        response = await requestWithRetry(
+            {
+                method: "GET",
+                url: buildBaseUrl(),
+                headers,
+                params: queryParams
+            },
+            {
+                // Timeout scales with how many batches JSearch will concatenate.
+                timeoutMs: computeTimeout(queryParams.num_pages),
+                retries: 1
+            }
+        );
     } catch (error) {
         console.error("JSearch provider request failed:", {
             status: error.response?.status,

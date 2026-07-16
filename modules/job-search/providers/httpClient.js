@@ -1,8 +1,7 @@
 const axios = require("axios");
 
-// JSearch's real-world latency (especially for num_pages > 1, which fetches
-// multiple concatenated batches server-side) regularly runs close to 8s, so a
-// tighter timeout caused false-positive 504s during live testing.
+// Fallback only. Callers that know their request size (e.g. the JSearch provider,
+// whose latency scales with num_pages) should pass an explicit, scaled timeoutMs.
 const DEFAULT_TIMEOUT_MS = 15000;
 
 function isRetryable(error) {
@@ -11,14 +10,25 @@ function isRetryable(error) {
         return false;
     }
 
-    if (["ECONNABORTED", "ETIMEDOUT", "ECONNRESET"].includes(error.code)) {
+    // Do NOT retry timeouts. A timeout means the request was already slow (for
+    // JSearch, large num_pages concatenates many batches upstream); retrying just
+    // doubles the wait. Slow requests are handled with a single, generously-scaled
+    // timeout instead (see computeTimeout in jSearchProvider.js).
+    if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+        return false;
+    }
+
+    // Connection reset — transient, cheap to retry once.
+    if (error.code === "ECONNRESET") {
         return true;
     }
 
+    // No response received at all (other network-level failures).
     if (!error.response) {
         return true;
     }
 
+    // Upstream server errors.
     return error.response.status >= 500;
 
 }

@@ -106,7 +106,7 @@ All errors use the same envelope with an empty `data`:
 
 Never surface raw provider errors — the backend already sanitizes them into these messages.
 
-> **Latency:** the first request for a new query can take several seconds (real JSearch latency; occasionally 10–15s). Identical repeat searches are cached server-side for 30 min and return near-instantly. Always show a loading state.
+> **Latency & client timeout:** real JSearch latency scales with the page number (the backend over-fetches more upstream data for higher pages). Page 1 is typically fast (a few seconds); deeper pages are slower. The backend's worst-case single request is bounded at **~42s** (page 3+). **Set `NEXT_PUBLIC_API_TIMEOUT` to at least 50–55s** so the client doesn't abort before the backend can respond (its own error, if any, arrives within ~42s). Identical repeat searches are cached server-side for 30 min and return near-instantly. Always show a loading state.
 
 ---
 
