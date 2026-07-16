@@ -75,7 +75,18 @@ The payload sits under **`data.metadata`** (the backend wraps single objects wit
         "id": "348b44cf-f030-4980-a678-ece17bbe286f",
         "name": "John Doe Resume — Frontend Developer (Tailored)",
         "documentType": "RESUME",
-        "content": { "text": "# John Doe\n## SUMMARY\nFrontend Developer with 4 years..." },
+        "content": {
+          "text": "# John Doe\n## SUMMARY\nFrontend Developer with 4 years...",  // kept for ATS; not the editor's source of truth
+          "contact": { "fullName": "John Doe", "email": "…", "phone": "…", "linkedIn": "…", "personalWebsite": "…", "country": "…", "state": "…" },
+          "summaries": [{ "id": "…", "label": "", "content": "…" }],
+          "experiences": [{ "id": "…", "title": "…", "company": "…", "location": "…", "startDate": "2022-03", "endDate": "", "description": "• …\n• …", "companyDesc": "", "showCompanyDesc": false }],
+          "educations": [{ "id": "…", "degree": "…", "school": "…", "location": "…", "year": "2020", "minor": "", "gpa": "", "additionalInfo": "" }],
+          "skillSets": [{ "id": "…", "category": "Frontend", "content": "React, JavaScript, CSS" }],
+          "projects": [],          // sections not present on the base resume come back as empty arrays
+          "certifications": [],
+          "coursework": [],
+          "involvement": []
+        },
         "experience": 4,
         "sectionId": null,
         "userId": "…",
@@ -110,7 +121,9 @@ The payload sits under **`data.metadata`** (the backend wraps single objects wit
 }
 ```
 
-- **`data.metadata.document`** — the brand-new tailored resume. Route the user to it (`content.text` holds the resume markdown, same shape as any doc from `/api/documents/:id`).
+- **`data.metadata.document`** — the brand-new tailored resume, same shape as any doc from `/api/documents/:id`. Its `content` carries the **structured editor fields** (`content.contact`, `content.experiences[]`, `content.educations[]`, `content.skillSets[]`, `projects`/`certifications`/`coursework`/`involvement`), so the editor opens it directly with no text parsing. `content.text` is also present but is only a rendering kept for the backend ATS scorer — don't treat it as the source of truth.
+  - Each structured list item has a server-assigned `id`. Sections the base resume didn't have come back as **empty arrays** (the editor treats those as "not shown").
+  - Skills follow the app convention: `skillSets[].content` is a single comma-separated string per `category`.
 - **`tailoring.changesSummary`** — a ready-made "here's what we changed" panel.
 - **`tailoring.missingKeywords`** — skills the job wants that the resume genuinely lacks. The AI **deliberately does not fabricate these into the resume**, so present them as honest "consider adding" suggestions the user can act on themselves.
 
@@ -139,11 +152,52 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
 ## 4. Types (`types/tailor.ts`)
 
 ```ts
+export interface ResumeContact {
+  fullName: string; email: string; phone: string; linkedIn: string;
+  personalWebsite: string; country: string; state: string;
+}
+export interface ResumeSummary { id: string; label: string; content: string; }
+export interface ResumeExperience {
+  id: string; title: string; company: string; location: string;
+  startDate: string; endDate: string; description: string;
+  companyDesc: string; showCompanyDesc: boolean;
+}
+export interface ResumeEducation {
+  id: string; degree: string; school: string; location: string;
+  year: string; minor: string; gpa: string; additionalInfo: string;
+}
+export interface ResumeSkillSet { id: string; category: string; content: string; }
+export interface ResumeProject {
+  id: string; title: string; organization: string; startDate: string;
+  endDate: string; url: string; description: string;
+}
+export interface ResumeCertification { id: string; name: string; issuer: string; year: string; relevance: string; }
+export interface ResumeCoursework { id: string; name: string; institution: string; year: string; skill: string; application: string; }
+export interface ResumeInvolvement {
+  id: string; role: string; organization: string; startDate: string;
+  endDate: string; college: string; description: string;
+}
+
+// Structured resume content — the shape the editor reads. `text` is a rendering
+// kept for the backend ATS scorer; the structured fields are the source of truth.
+export interface ResumeContent {
+  text: string;
+  contact: ResumeContact;
+  summaries: ResumeSummary[];
+  experiences: ResumeExperience[];
+  educations: ResumeEducation[];
+  skillSets: ResumeSkillSet[];
+  projects: ResumeProject[];
+  certifications: ResumeCertification[];
+  coursework: ResumeCoursework[];
+  involvement: ResumeInvolvement[];
+}
+
 export interface ResumeDocument {
   id: string;
   name: string;
   documentType: "RESUME" | "COVER_LETTER" | "RESIGNATION_LETTER";
-  content: { text: string } | null;
+  content: ResumeContent | null;
   experience: number | null;
   sectionId: string | null;
   userId: string | null;

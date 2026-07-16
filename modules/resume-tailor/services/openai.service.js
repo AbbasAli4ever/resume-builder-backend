@@ -1,53 +1,121 @@
 const OpenAI = require("openai");
 const createError = require("../validations/get-errors");
 
-// Structured-output schema the model must return. strict mode requires every
-// key to be listed in `required` and additionalProperties disabled.
-const TAILORED_RESUME_SCHEMA = {
-    type: "object",
-    additionalProperties: false,
-    properties: {
-        tailoredResume: {
-            type: "string",
-            description: "The complete tailored resume in the same markdown structure as the input."
-        },
-        changesSummary: {
-            type: "array",
-            items: { type: "string" },
-            description: "Human-readable bullet points describing what was changed and why."
-        },
-        matchedKeywords: {
-            type: "array",
-            items: { type: "string" },
-            description: "Keywords from the job description that the resume genuinely supports."
-        },
-        missingKeywords: {
-            type: "array",
-            items: { type: "string" },
-            description: "Job-description keywords the resume does not support (gaps to note, never fabricated)."
-        }
-    },
-    required: ["tailoredResume", "changesSummary", "matchedKeywords", "missingKeywords"]
-};
+// ---------------------------------------------------------------------------
+// Structured-output schema
+// ---------------------------------------------------------------------------
+// The AI returns the tailored resume in the SAME structured shape the resume
+// editor / POST /api/documents already use. Field names must match exactly.
+// Per app convention: no `id` fields (added server-side), all scalars are
+// strings ("" when empty). strict mode requires every property to be listed in
+// `required` and additionalProperties disabled — build that programmatically.
+
+const str = { type: "string" };
+const strArray = { type: "array", items: { type: "string" } };
+
+function strictObject(properties) {
+    return {
+        type: "object",
+        additionalProperties: false,
+        required: Object.keys(properties),
+        properties
+    };
+}
+
+function arrayOf(itemProperties) {
+    return { type: "array", items: strictObject(itemProperties) };
+}
+
+const RESUME_SCHEMA = strictObject({
+    contact: strictObject({
+        fullName: str,
+        email: str,
+        phone: str,
+        linkedIn: str,
+        personalWebsite: str,
+        country: str,
+        state: str
+    }),
+    summaries: arrayOf({ label: str, content: str }),
+    experiences: arrayOf({
+        title: str,
+        company: str,
+        location: str,
+        startDate: str,
+        endDate: str,
+        description: str,
+        companyDesc: str
+    }),
+    educations: arrayOf({
+        degree: str,
+        school: str,
+        location: str,
+        year: str,
+        minor: str,
+        gpa: str,
+        additionalInfo: str
+    }),
+    skillSets: arrayOf({ category: str, content: str }),
+    projects: arrayOf({
+        title: str,
+        organization: str,
+        startDate: str,
+        endDate: str,
+        url: str,
+        description: str
+    }),
+    certifications: arrayOf({ name: str, issuer: str, year: str, relevance: str }),
+    coursework: arrayOf({ name: str, institution: str, year: str, skill: str, application: str }),
+    involvement: arrayOf({
+        role: str,
+        organization: str,
+        startDate: str,
+        endDate: str,
+        college: str,
+        description: str
+    })
+});
+
+const TAILORED_RESUME_SCHEMA = strictObject({
+    resume: RESUME_SCHEMA,
+    changesSummary: strArray,
+    matchedKeywords: strArray,
+    missingKeywords: strArray
+});
 
 const SYSTEM_PROMPT = [
-    "You are an expert resume writer. You tailor an EXISTING resume to a specific job so it passes ATS screening and reads as a strong match, WITHOUT ever adding anything that is not already in the resume.",
+    "You are an expert resume writer. You tailor an EXISTING resume to a specific job so it passes ATS screening and reads as a strong match, WITHOUT adding anything that is not already in the resume, and you return it as STRUCTURED data.",
     "",
     "You may ONLY: rephrase existing wording, reorder existing items, and re-emphasise the candidate's existing skills and experience so the most job-relevant material stands out.",
     "",
-    "Hard constraints (violating any of these is a failure):",
+    "Hard constraints (violating any is a failure):",
     "- Use ONLY facts present in the base resume. Do NOT add, invent, infer, or imply anything not explicitly stated there.",
-    "- Do NOT add new sections. If the base resume has no Education / Certifications / Projects section, do not create one.",
-    "- Do NOT add skills, tools, technologies, employers, job titles, dates, degrees, or certifications that are not already written in the base resume — not even if the job asks for them.",
-    "- Do NOT infer a skill from a related one (e.g. do not claim CI/CD, Docker, or AWS experience just because Git or Node.js is present).",
-    "- Do NOT inflate seniority, years of experience, or scope.",
-    "- Preserve the resume's existing section set and markdown heading structure. Keep contact details unchanged.",
+    "- Do NOT add skills, tools, technologies, employers, titles, dates, degrees, or certifications not already in the base resume — not even if the job asks for them.",
+    "- Do NOT infer a skill from a related one (e.g. do not claim CI/CD, Docker, or AWS just because Git or Node.js is present).",
+    "- If the base resume has no data for a section, return an empty array for it. Never invent a section's contents.",
+    "- Do NOT inflate seniority, years, or scope. Keep contact details unchanged.",
     "",
-    "Output:",
-    "- `tailoredResume`: the complete, ready-to-use resume (not a diff), containing only reorganised/reworded existing content.",
-    "- `changesSummary`: what you changed and why (must describe only reordering/rewording, never additions of new facts).",
+    "Output shape (use these EXACT keys, matching the resume editor):",
+    "- `resume.contact`: { fullName, email, phone, linkedIn, personalWebsite, country, state }.",
+    "- `resume.summaries[]`: { label, content }.",
+    "- `resume.experiences[]`: { title, company, location, startDate, endDate, description, companyDesc }.",
+    "- `resume.educations[]`: { degree, school, location, year, minor, gpa, additionalInfo }.",
+    "- `resume.skillSets[]`: { category, content } — content is a SINGLE comma-separated string per category.",
+    "- `resume.projects[]`: { title, organization, startDate, endDate, url, description }.",
+    "- `resume.certifications[]`: { name, issuer, year, relevance }.",
+    "- `resume.coursework[]`: { name, institution, year, skill, application }.",
+    "- `resume.involvement[]`: { role, organization, startDate, endDate, college, description }.",
+    "",
+    "Formatting rules:",
+    "- Every scalar value is a STRING. Use \"\" (empty string) for anything unknown/absent — never null, never a number (including year/gpa).",
+    "- Do NOT include any `id` field anywhere.",
+    "- Dates are \"YYYY-MM\" strings only (e.g. \"2023-10\"). For an ongoing role, set endDate to \"\".",
+    "- Bullet fields (description, additionalInfo, relevance, application) are ONE string with each bullet on its own line, prefixed \"• \" and separated by \\n.",
+    "",
+    "Also return:",
+    "- `changesSummary`: what you changed and why (reordering/rewording only — never additions of new facts).",
     "- `matchedKeywords`: job-description keywords the resume genuinely already supports.",
-    "- `missingKeywords`: job-description keywords the resume does NOT support. These belong ONLY here — they must never appear in `tailoredResume`."
+    "- `missingKeywords`: job keywords the resume does NOT support. These belong ONLY here — never add them to the resume."
 ].join("\n");
 
 class ResumeTailorOpenAIService {
@@ -56,8 +124,6 @@ class ResumeTailorOpenAIService {
         this._client = null;
     }
 
-    // Lazily construct the client so a missing key degrades this one endpoint
-    // (503) instead of crashing the app at startup.
     getClient() {
         if (!process.env.OPENAI_API_KEY) {
             throw createError(503, "Resume tailoring is temporarily unavailable.");
@@ -72,7 +138,12 @@ class ResumeTailorOpenAIService {
         return this._client;
     }
 
-    async tailorResume(resumeText, { jobTitle, companyName, jobDescription }) {
+    /**
+     * Tailor a base resume to a job.
+     * @param {object|string} baseResume structured resume content object, or plain resume text
+     * @returns {Promise<{ resume: object, changesSummary: string[], matchedKeywords: string[], missingKeywords: string[] }>}
+     */
+    async tailorResume(baseResume, { jobTitle, companyName, jobDescription }) {
 
         const client = this.getClient();
 
@@ -85,7 +156,7 @@ class ResumeTailorOpenAIService {
                     {
                         role: "user",
                         content: JSON.stringify({
-                            resume: resumeText,
+                            baseResume,
                             jobTitle,
                             companyName: companyName ?? null,
                             jobDescription

@@ -1,7 +1,12 @@
 const prisma = require("../../../prismaClient");
-const { extractText, persistAtsScore } = require("../../../utils/persistAtsScore");
+const { persistAtsScore } = require("../../../utils/persistAtsScore");
 const createError = require("../validations/get-errors");
 const openaiService = require("./openai.service");
+const {
+    buildBaseResumeForAI,
+    isTailorable,
+    buildTailoredContent
+} = require("../utils/resumeContent");
 
 class ResumeTailorService {
 
@@ -39,18 +44,22 @@ class ResumeTailorService {
             throw createError(400, "Only resumes can be tailored.");
         }
 
-        const resumeText = extractText(baseDocument.content);
-
-        if (!resumeText.trim()) {
+        if (!isTailorable(baseDocument.content)) {
             throw createError(400, "Selected resume has no content to tailor.");
         }
 
-        // 2. Tailor via OpenAI.
-        const ai = await this.ai.tailorResume(resumeText, {
+        // 2. Tailor via OpenAI. Feed the structured resume when available so the
+        //    model preserves structure; otherwise fall back to its text.
+        const baseResume = buildBaseResumeForAI(baseDocument.content);
+        const ai = await this.ai.tailorResume(baseResume, {
             jobTitle,
             companyName,
             jobDescription
         });
+
+        // Turn the AI's id-less structured resume into the editor's content shape
+        // (server-assigned ids, showCompanyDesc, and a derived text blob for ATS).
+        const tailoredContent = buildTailoredContent(ai.resume);
 
         // 3. Persist the new tailored resume + target record atomically.
         const tailoredName = (resumeName && resumeName.trim())
@@ -66,7 +75,7 @@ class ResumeTailorService {
                     experience: baseDocument.experience,
                     sectionId: baseDocument.sectionId,
                     documentType: "RESUME",
-                    content: { text: ai.tailoredResume }
+                    content: tailoredContent
                 }
             });
 
