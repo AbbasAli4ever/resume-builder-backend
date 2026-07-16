@@ -1,6 +1,8 @@
+const dotenv = require('dotenv');
+dotenv.config();
+
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
 const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
 const http = require('http');
@@ -13,9 +15,9 @@ const meRoutes = require('./routes/me');
 const voiceRoutes = require('./routes/voice');
 const aiAgentRoutes = require('./modules/ai-resume-agent/routes/aiAgent.routes');
 const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.routes');
+const jobSearchRoutes = require('./modules/job-search/routes/jobSearch.routes');
+const resumeTailorRoutes = require('./modules/resume-tailor/routes/resumeTailor.routes');
 const { SyntaxilitYAPIResponseManager } = require('./syntaxility-api-response-manager');
-
-dotenv.config();
 
 const app = express();
 
@@ -60,6 +62,10 @@ if (!JWT_SECRET || !JWT_REFRESH_SECRET) {
   process.exit(1);
 }
 
+if (!process.env.RAPIDAPI_KEY || !process.env.RAPIDAPI_HOST) {
+  console.warn('RAPIDAPI_KEY or RAPIDAPI_HOST not set — /api/jobs/search will return 503 until configured.');
+}
+
 const swaggerOptions = {
   definition: {
     openapi: '3.0.3',
@@ -95,6 +101,8 @@ const swaggerOptions = {
     './routes/*.js',
     './modules/ai-resume-agent/routes/*.js',
     './modules/ai-interview/routes/*.js',
+    './modules/job-search/routes/*.js',
+    './modules/resume-tailor/routes/*.js',
   ],
 };
 
@@ -109,9 +117,12 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/me', meRoutes);
 app.use('/api/voice', voiceRoutes);
 
-// AI 
+// AI
 app.use('/api/ai-agent', aiAgentRoutes);
 app.use('/api/ai-interviews', aiInterviewRoutes);
+
+app.use('/api/jobs', jobSearchRoutes);
+app.use('/api/resume-targets', resumeTailorRoutes);
 
 
 app.use((req, res) => SyntaxilitYAPIResponseManager.HTTP_404_NOT_FOUND(res, 'Route not found.'));
@@ -158,6 +169,20 @@ app.use((err, req, res, next) => {
 
     case 422:
       return SyntaxilitYAPIResponseManager.HTTP_422_UNPROCESSABLE_ENTITY(
+        res,
+        err.message
+      );
+
+    case 429:
+      return SyntaxilitYAPIResponseManager.HTTP_429_TOO_MANY_REQUESTS(
+        res,
+        err.message
+      );
+
+    case 502:
+    case 503:
+    case 504:
+      return SyntaxilitYAPIResponseManager.HTTP_503_SERVICE_UNAVAILABLE(
         res,
         err.message
       );
