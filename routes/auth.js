@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
+const passport = require('../config/passport');
+const prisma = require('../prismaClient');
+const { createAccessToken, createRefreshToken } = require('../utils/jwt');
+
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
 
 /**
  * @openapi
@@ -162,6 +167,125 @@ router.post('/verify-code', authController.verifyCode);
  *         description: Too many resend attempts; locked for 24 hours.
  */
 router.post('/resend-otp', authController.resendOtp);
+
+/**
+ * @openapi
+ * /api/auth/forgot-password:
+ *   post:
+ *     summary: Request a password reset code. Always returns a generic success message (no email enumeration).
+ *     tags:
+ *       - Auth
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: john@example.com
+ *     responses:
+ *       200:
+ *         description: If an account exists, a reset code has been sent.
+ *       400:
+ *         description: Invalid email address.
+ *       500:
+ *         description: Failed to send password reset email.
+ */
+router.post('/forgot-password', authController.forgotPassword);
+
+/**
+ * @openapi
+ * /api/auth/reset-password:
+ *   post:
+ *     summary: Reset the password using the emailed 6-digit code. Invalidates all existing sessions.
+ *     tags:
+ *       - Auth
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - code
+ *               - newPassword
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: john@example.com
+ *               code:
+ *                 type: string
+ *                 example: '123456'
+ *               newPassword:
+ *                 type: string
+ *                 format: password
+ *                 example: NewStrongPassword1!
+ *     responses:
+ *       200:
+ *         description: Password reset successful.
+ *       400:
+ *         description: Invalid, expired, or missing reset code, or weak password.
+ */
+router.post('/reset-password', authController.resetPassword);
+
+/**
+ * @openapi
+ * /api/auth/google:
+ *   get:
+ *     summary: Begin Google OAuth sign-in (redirects to Google's consent screen).
+ *     tags:
+ *       - Auth
+ *     responses:
+ *       302:
+ *         description: Redirect to Google for authentication.
+ */
+router.get(
+  '/google',
+  passport.authenticate('google', { scope: ['profile', 'email'], session: false })
+);
+
+/**
+ * @openapi
+ * /api/auth/google/callback:
+ *   get:
+ *     summary: Google OAuth callback. Issues app JWT tokens and redirects to the frontend.
+ *     tags:
+ *       - Auth
+ *     responses:
+ *       302:
+ *         description: Redirect to ${FRONTEND_URL}/auth/callback with accessToken and refreshToken query params.
+ */
+router.get(
+  '/google/callback',
+  passport.authenticate('google', {
+    session: false,
+    failureRedirect: `${FRONTEND_URL}/login?error=google`,
+  }),
+  async (req, res) => {
+    try {
+      const user = req.user;
+      const accessToken = createAccessToken({ userId: user.id, email: user.email });
+      const refreshToken = createRefreshToken({ userId: user.id, email: user.email });
+
+      await prisma.user.update({ where: { id: user.id }, data: { refreshToken } });
+
+      const redirectUrl = `${FRONTEND_URL}/auth/callback?accessToken=${encodeURIComponent(
+        accessToken
+      )}&refreshToken=${encodeURIComponent(refreshToken)}`;
+      return res.redirect(redirectUrl);
+    } catch (error) {
+      console.error('Google callback error:', error);
+      return res.redirect(`${FRONTEND_URL}/login?error=google`);
+    }
+  }
+);
 
 /**
  * @openapi

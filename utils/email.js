@@ -4,13 +4,13 @@ const RESEND_API_URL = 'https://api.resend.com/emails';
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const EMAIL_FROM = process.env.EMAIL_FROM;
 
-async function sendVerificationCode(to, code) {
+async function sendEmail({ to, subject, html }) {
   if (!RESEND_API_KEY) throw new Error('Missing RESEND_API_KEY in environment');
   const body = {
     from: EMAIL_FROM || 'noreply@example.com',
     to,
-    subject: 'Your verification code',
-    html: `<p>Your verification code is <strong>${code}</strong></p>`,
+    subject,
+    html,
   };
 
   if (hasFetch) {
@@ -43,4 +43,21 @@ async function sendVerificationCode(to, code) {
   return resp.data;
 }
 
-module.exports = { sendVerificationCode };
+async function sendVerificationCode(to, code) {
+  return sendEmail({
+    to,
+    subject: 'Your verification code',
+    html: `<p>Your verification code is <strong>${code}</strong></p>`,
+  });
+}
+
+async function sendPasswordResetCode(to, code) {
+  return sendEmail({
+    to,
+    subject: 'Your password reset code',
+    html: `<p>Your password reset code is <strong>${code}</strong>.</p>` +
+      `<p>This code expires in 15 minutes. If you did not request a password reset, you can safely ignore this email.</p>`,
+  });
+}
+
+module.exports = { sendVerificationCode, sendPasswordResetCode };

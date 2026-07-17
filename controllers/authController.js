@@ -3,7 +3,7 @@ const prisma = require('../prismaClient');
 const { createAccessToken, createRefreshToken, verifyAccessToken } = require('../utils/jwt');
 const jwt = require('jsonwebtoken');
 const { validateEmail, validatePassword } = require('../utils/validators');
-const { sendVerificationCode } = require('../utils/email');
+const { sendVerificationCode, sendPasswordResetCode } = require('../utils/email');
 
 function sanitizeUser(user) {
   return {
@@ -56,7 +56,7 @@ exports.signup = async (req, res) => {
     const expiresAt = new Date(Date.now() + 60 * 1000); // 1 minute from now
 
     const verificationRecord = await prisma.verificationCode.create({
-      data: { email: normalizedEmail, codeHash, expiresAt },
+      data: { email: normalizedEmail, codeHash, expiresAt, purpose: 'EMAIL_VERIFICATION' },
     });
 
     // best-effort: schedule deletion of this verification code after it expires
@@ -101,6 +101,10 @@ exports.login = async (req, res) => {
       return res.status(403).json({ error: 'Email not verified. Please verify your email before logging in.' });
     }
 
+    if (!user.password) {
+      return res.status(401).json({ error: 'This account uses Google Sign-In. Please continue with Google.' });
+    }
+
     const passwordMatch = await bcrypt.compare(password, user.password);
     if (!passwordMatch) {
       return res.status(401).json({ error: 'Invalid email or password.' });
@@ -129,7 +133,7 @@ exports.verifyCode = async (req, res) => {
     const normalizedEmail = email.toLowerCase().trim();
 
     const verification = await prisma.verificationCode.findFirst({
-      where: { email: normalizedEmail },
+      where: { email: normalizedEmail, purpose: 'EMAIL_VERIFICATION' },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -166,7 +170,7 @@ exports.verifyCode = async (req, res) => {
     await prisma.user.update({ where: { id: user.id }, data: { refreshToken } });
 
     // remove any existing verification codes for this email
-    await prisma.verificationCode.deleteMany({ where: { email: normalizedEmail } });
+    await prisma.verificationCode.deleteMany({ where: { email: normalizedEmail, purpose: 'EMAIL_VERIFICATION' } });
 
     return res.status(200).json({ accessToken, refreshToken, user: sanitizeUser({ ...user, is_verifyed: true }) });
   } catch (error) {
@@ -213,7 +217,7 @@ exports.resendOtp = async (req, res) => {
 
     // Find the most recent verification code (if any)
     let verification = await prisma.verificationCode.findFirst({
-      where: { email: normalizedEmail },
+      where: { email: normalizedEmail, purpose: 'EMAIL_VERIFICATION' },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -299,7 +303,7 @@ exports.resendOtp = async (req, res) => {
       await prisma.verificationCode.update({ where: { id: verification.id }, data: { codeHash, expiresAt } });
       createdVerificationId = verification.id;
     } else {
-      const created = await prisma.verificationCode.create({ data: { email: normalizedEmail, codeHash, expiresAt } });
+      const created = await prisma.verificationCode.create({ data: { email: normalizedEmail, codeHash, expiresAt, purpose: 'EMAIL_VERIFICATION' } });
       createdVerificationId = created.id;
     }
 
@@ -331,6 +335,137 @@ exports.resendOtp = async (req, res) => {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Unable to resend verification code.' });
+  }
+};
+
+exports.forgotPassword = async (req, res) => {
+  // Generic response used for every outcome to avoid leaking which emails are registered.
+  const genericResponse = () =>
+    res.status(200).json({ message: 'If an account exists for this email, a reset code has been sent.' });
+
+  try {
+    const { email } = req.body;
+
+    if (!validateEmail(email)) {
+      return res.status(400).json({ error: 'Invalid email address.' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+
+    // Silently no-op for unknown emails and password-less (Google-only) accounts.
+    if (!user || !user.password) {
+      return genericResponse();
+    }
+
+    // Throttle: don't reissue if a reset code was created within the last 60 seconds.
+    const recent = await prisma.verificationCode.findFirst({
+      where: { email: normalizedEmail, purpose: 'PASSWORD_RESET' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (recent && Date.now() - new Date(recent.createdAt).getTime() < 60 * 1000) {
+      return genericResponse();
+    }
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const codeHash = await bcrypt.hash(code, 10);
+    const RESET_TTL_MS = 15 * 60 * 1000; // 15 minutes
+    const expiresAt = new Date(Date.now() + RESET_TTL_MS);
+
+    const resetRecord = await prisma.verificationCode.create({
+      data: { email: normalizedEmail, codeHash, expiresAt, purpose: 'PASSWORD_RESET' },
+    });
+
+    // best-effort: schedule deletion of this reset code after it expires
+    setTimeout(async () => {
+      try {
+        await prisma.verificationCode.deleteMany({ where: { id: resetRecord.id } });
+      } catch (e) {
+        console.error('Failed to delete expired reset code:', e);
+      }
+    }, RESET_TTL_MS);
+
+    try {
+      await sendPasswordResetCode(normalizedEmail, code);
+    } catch (err) {
+      // remove the code we just created since the email never went out
+      try {
+        await prisma.verificationCode.deleteMany({ where: { id: resetRecord.id } });
+      } catch (e) {
+        console.error('Failed to cleanup reset code after send failure:', e);
+      }
+      console.error('Failed to send password reset email:', err.message || err);
+      return res.status(500).json({ error: 'Failed to send password reset email.' });
+    }
+
+    return genericResponse();
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Unable to process password reset request.' });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const { email, code, newPassword } = req.body;
+
+    if (!validateEmail(email) || typeof code !== 'string' || code.trim().length !== 6) {
+      return res.status(400).json({ error: 'Email and 6-digit code are required.' });
+    }
+
+    if (!validatePassword(newPassword)) {
+      return res.status(400).json({
+        error:
+          'Password must be at least 8 characters and include uppercase, lowercase, number, and symbol.',
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const verification = await prisma.verificationCode.findFirst({
+      where: { email: normalizedEmail, purpose: 'PASSWORD_RESET' },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!verification) {
+      return res.status(400).json({ error: 'No reset code found for this email.' });
+    }
+
+    if (verification.expiresAt && verification.expiresAt < new Date()) {
+      try {
+        await prisma.verificationCode.deleteMany({ where: { id: verification.id } });
+      } catch (e) {
+        console.error('Failed to delete expired reset code:', e);
+      }
+      return res.status(400).json({ error: 'Reset code has expired.' });
+    }
+
+    const isMatch = await bcrypt.compare(code.trim(), verification.codeHash);
+    if (!isMatch) {
+      return res.status(400).json({ error: 'Invalid reset code.' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (!user) {
+      return res.status(400).json({ error: 'User not found.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update the password and invalidate all existing sessions by clearing the refresh token.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword, refreshToken: null },
+    });
+
+    // Invalidate the used code and any other outstanding reset codes for this email.
+    await prisma.verificationCode.deleteMany({ where: { email: normalizedEmail, purpose: 'PASSWORD_RESET' } });
+
+    return res.status(200).json({ message: 'Password reset successful. Please log in with your new password.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Unable to reset password.' });
   }
 };
 

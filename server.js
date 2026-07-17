@@ -18,6 +18,7 @@ const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.rou
 const jobSearchRoutes = require('./modules/job-search/routes/jobSearch.routes');
 const resumeTailorRoutes = require('./modules/resume-tailor/routes/resumeTailor.routes');
 const { SyntaxilitYAPIResponseManager } = require('./syntaxility-api-response-manager');
+const passport = require('./config/passport');
 
 const app = express();
 
@@ -51,6 +52,9 @@ app.use(cors(corsOptions));
 app.options('*', cors(corsOptions)); // explicit preflight for every route
 
 app.use(express.json());
+
+// Passport for Google OAuth (stateless — JWT is issued in the callback, no sessions).
+app.use(passport.initialize());
 
 const PORT = process.env.PORT || 4000;
 const API_BASE_URL = process.env.API_BASE_URL || `http://localhost:${PORT}`;

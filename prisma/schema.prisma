@@ -12,6 +12,9 @@ model User {
   fullName      String
   email         String   @unique
   password      String?
+  googleId      String?  @unique
+  provider      String   @default("local") // "local" | "google"
+  avatarUrl     String?
   is_verifyed   Boolean  @default(false)
   refreshToken  String?
   freeTrials    Int      @default(3000)
@@ -36,11 +39,17 @@ model Resend {
   updatedAt    DateTime  @updatedAt
 }
 
+enum VerificationPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model VerificationCode {
-  id        String    @id @default(uuid())
+  id        String              @id @default(uuid())
   email     String
   codeHash  String
-  createdAt DateTime  @default(now())
+  purpose   VerificationPurpose @default(EMAIL_VERIFICATION)
+  createdAt DateTime            @default(now())
   expiresAt DateTime?
 
   @@index([email])
