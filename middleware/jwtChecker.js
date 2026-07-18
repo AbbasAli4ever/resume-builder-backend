@@ -29,6 +29,7 @@ async function jwtChecker(req, res, next) {
     }
 
     req.userId = userId;
+    req.user = user;
     next();
   } catch (err) {
     console.error('JWT checker error:', err);
