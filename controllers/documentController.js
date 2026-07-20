@@ -1,46 +1,59 @@
 const prisma = require('../prismaClient');
 const { persistAtsScore } = require('../utils/persistAtsScore');
 
+// Creates a document for a given user directly (no req/res) so other flows
+// (e.g. instantiating a resume template) can reuse this without duplicating
+// the create logic or making an internal HTTP call. Mirrors the throw shape
+// of exports.deleteDocumentById below.
+exports.createDocumentForUser = async (userId, { name, experience, sectionId, content, documentType } = {}) => {
+  if (!name || typeof name !== 'string' || name.trim().length === 0) {
+    throw { status: 400, message: 'Document name is required.' };
+  }
+  if (!userId) throw { status: 401, message: 'Unauthorized.' };
+
+  let section = null;
+  if (sectionId) {
+    section = await prisma.section.findUnique({ where: { id: sectionId } });
+    if (!section || section.userId !== userId) {
+      throw { status: 400, message: 'Invalid section id.' };
+    }
+  }
+
+  const docData = {
+    userId,
+    name: name.trim(),
+    experience: typeof experience === 'number' ? experience : null,
+    sectionId: section ? section.id : null,
+    content: content || null,
+    documentType: documentType || 'RESUME',
+  };
+
+  const document = await prisma.document.create({ data: docData });
+
+  // Deterministic ATS scoring for resumes (best-effort; never fails the create).
+  if (document.documentType === 'RESUME') {
+    try {
+      await persistAtsScore(document.id, document.content);
+    } catch (scoreErr) {
+      console.error('createDocumentForUser ATS scoring error:', scoreErr);
+    }
+  }
+
+  return document;
+};
+
 exports.createDocument = async (req, res) => {
   try {
     const { name, experience, sectionId, content, documentType } = req.body;
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return res.status(400).json({ error: 'Document name is required.' });
-    }
-
     const userId = req.userId;
-    if (!userId) return res.status(401).json({ error: 'Unauthorized.' });
 
-    let section = null;
-    if (sectionId) {
-      section = await prisma.section.findUnique({ where: { id: sectionId } });
-      if (!section || section.userId !== userId) {
-        return res.status(400).json({ error: 'Invalid section id.' });
-      }
-    }
-
-    const docData = {
-      userId,
-      name: name.trim(),
-      experience: typeof experience === 'number' ? experience : null,
-      sectionId: section ? section.id : null,
-      content: content || null,
-      documentType: documentType || 'RESUME',
-    };
-
-    const document = await prisma.document.create({ data: docData });
-
-    // Deterministic ATS scoring for resumes (best-effort; never fails the create).
-    if (document.documentType === 'RESUME') {
-      try {
-        await persistAtsScore(document.id, document.content);
-      } catch (scoreErr) {
-        console.error('createDocument ATS scoring error:', scoreErr);
-      }
-    }
+    const document = await exports.createDocumentForUser(userId, { name, experience, sectionId, content, documentType });
 
     return res.status(201).json({ message: 'Document created.', document });
   } catch (err) {
+    if (err && err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
     console.error('createDocument error:', err);
     return res.status(500).json({ error: 'Unable to create document.' });
   }

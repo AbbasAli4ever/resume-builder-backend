@@ -359,3 +359,41 @@ model AIInterviewResult {
 
   createdAt DateTime @default(now())
 }
+
+// ==============================
+// RESUME TEMPLATE LIBRARY
+// ==============================
+
+model CanonicalRole {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  family    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  templates ResumeTemplate[]
+
+  @@index([slug])
+}
+
+model ResumeTemplate {
+  id              String        @id @default(uuid())
+  canonicalRoleId String
+  canonicalRole   CanonicalRole @relation(fields: [canonicalRoleId], references: [id])
+
+  sourcePersonId  Int
+  content         Json
+
+  isEnriched      Boolean       @default(false)
+  qualityScore    Float?
+  version         Int           @default(1)
+  status          String        @default("published")
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([canonicalRoleId, sourcePersonId])
+  @@index([canonicalRoleId, isEnriched, qualityScore])
+  @@index([status])
+}

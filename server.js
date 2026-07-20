@@ -17,6 +17,7 @@ const aiAgentRoutes = require('./modules/ai-resume-agent/routes/aiAgent.routes')
 const aiInterviewRoutes = require('./modules/ai-interview/routes/aiInterview.routes');
 const jobSearchRoutes = require('./modules/job-search/routes/jobSearch.routes');
 const resumeTailorRoutes = require('./modules/resume-tailor/routes/resumeTailor.routes');
+const templatesRoutes = require('./modules/resume-templates/routes/templates.routes');
 const { SyntaxilitYAPIResponseManager } = require('./syntaxility-api-response-manager');
 const passport = require('./config/passport');
 
@@ -107,6 +108,7 @@ const swaggerOptions = {
     './modules/ai-interview/routes/*.js',
     './modules/job-search/routes/*.js',
     './modules/resume-tailor/routes/*.js',
+    './modules/resume-templates/routes/*.js',
   ],
 };
 
@@ -127,6 +129,7 @@ app.use('/api/ai-interviews', aiInterviewRoutes);
 
 app.use('/api/jobs', jobSearchRoutes);
 app.use('/api/resume-targets', resumeTailorRoutes);
+app.use('/api/templates', templatesRoutes);
 
 
 app.use((req, res) => SyntaxilitYAPIResponseManager.HTTP_404_NOT_FOUND(res, 'Route not found.'));
