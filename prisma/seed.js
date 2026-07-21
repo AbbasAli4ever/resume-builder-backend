@@ -2,11 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const prisma = require('../prismaClient');
 
-// Add more source files here (e.g. transformed_resumes.json) as they become
-// available — missing files are skipped, not treated as errors.
+// Add more source files here as new batches become available — missing files
+// are skipped, not treated as errors. enriched_templates_200_final.json is the
+// fully-enriched superset of the earlier partial batches (enriched_test_batch_22.json,
+// transformed_resumes.json, enriched_templates_100.json), so it's the sole source now.
 const SOURCE_FILES = [
-  path.join(__dirname, '..', 'enriched_test_batch_22.json'),
-  path.join(__dirname, '..', 'transformed_resumes.json'),
+  path.join(__dirname, '..', 'enriched_templates_200_final.json'),
 ];
 
 function slugify(name) {
@@ -15,6 +16,30 @@ function slugify(name) {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+// Two record shapes have shown up in source batches so far:
+//   A) { data: { metadata: { canonicalRole, sourcePersonId, document: { content } } } }
+//   B) { canonical_role, person_id, document }  — `document` IS the content object directly
+function normalizeRecord(rec) {
+  const metadata = rec && rec.data && rec.data.metadata;
+  if (metadata) {
+    return {
+      canonicalRole: metadata.canonicalRole,
+      sourcePersonId: metadata.sourcePersonId,
+      content: metadata.document && metadata.document.content,
+    };
+  }
+
+  if (rec && rec.document && (rec.canonical_role || rec.person_id != null)) {
+    return {
+      canonicalRole: rec.canonical_role,
+      sourcePersonId: rec.person_id,
+      content: rec.document,
+    };
+  }
+
+  return null;
 }
 
 function loadRecords(filePaths) {
@@ -28,13 +53,9 @@ function loadRecords(filePaths) {
     const parsed = JSON.parse(raw);
     console.log(`Loaded ${parsed.length} record(s) from ${path.basename(filePath)}`);
     for (const rec of parsed) {
-      const metadata = rec && rec.data && rec.data.metadata;
-      if (!metadata) continue;
-      records.push({
-        canonicalRole: metadata.canonicalRole,
-        sourcePersonId: metadata.sourcePersonId,
-        content: metadata.document && metadata.document.content,
-      });
+      const normalized = normalizeRecord(rec);
+      if (!normalized) continue;
+      records.push(normalized);
     }
   }
   return records;
