@@ -351,6 +351,8 @@ model AIInterviewResult {
 
   grammar Float?
 
+  tone Float?
+
   recommendation Json?
 
   strengths Json?

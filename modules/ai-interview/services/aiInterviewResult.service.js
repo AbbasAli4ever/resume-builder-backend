@@ -47,6 +47,8 @@ class AIInterviewResultService {
 
                 grammar: payload.grammar,
 
+                tone: payload.tone,
+
                 recommendation: payload.recommendation || [],
 
                 strengths: payload.strengths || [],
@@ -154,6 +156,8 @@ class AIInterviewResultService {
                 confidence: payload.confidence,
 
                 grammar: payload.grammar,
+
+                tone: payload.tone,
 
                 recommendation: payload.recommendation,
 

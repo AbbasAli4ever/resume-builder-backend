@@ -223,7 +223,7 @@ Return EXACTLY ${count} questions as valid JSON only.
 
                 {
                     role: "system",
-                    content: "Generate interview report. The interview may be only partially completed — some questions may have no matching answer. Score fairly based on what was actually answered; do not penalize unanswered questions as if they were wrong."
+                    content: "Generate interview report. The interview may be only partially completed — some questions may have no matching answer. Score fairly based on what was actually answered; do not penalize unanswered questions as if they were wrong.\n\nFor \"tone\": score 0-100 how enthusiastic and positively engaged the candidate's wording is across their answers — inferred purely from word choice and phrasing in the transcript (no audio is available, so do not judge actual vocal delivery). 90-100 = consistently energetic and positive language; 70-89 = generally positive and engaged; 50-69 = neutral/matter-of-fact, neither enthusiastic nor flat; 30-49 = somewhat flat, disengaged, or lukewarm; 0-29 = distinctly negative, disengaged, or dismissive wording."
                 },
 
                 {
@@ -258,6 +258,10 @@ Return EXACTLY ${count} questions as valid JSON only.
                     },
 
                     grammar: {
+                        type: "number"
+                    },
+
+                    tone: {
                         type: "number"
                     },
 
