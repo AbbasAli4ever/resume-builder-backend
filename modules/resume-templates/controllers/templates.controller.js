@@ -24,6 +24,17 @@ exports.searchTemplates = async (req, res, next) => {
     }
 };
 
+exports.listTemplates = async (req, res, next) => {
+    try {
+
+        const result = await templatesService.listAllTemplates(req.validatedQuery);
+        return SyntaxilitYAPIResponseManager.HTTP_200_OK(res, result, "Templates fetched successfully.");
+
+    } catch (error) {
+        next(error);
+    }
+};
+
 exports.getTemplateById = async (req, res, next) => {
     try {
 

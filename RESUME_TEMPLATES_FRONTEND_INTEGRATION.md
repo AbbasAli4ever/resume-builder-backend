@@ -32,9 +32,13 @@ POST /api/templates/:id/instantiate   ──►  new resume Document created for
 Navigate to the editor with the new document.id — it opens exactly like any resume
 ```
 
-All four endpoints live under `/api/templates`. The first three are **public** (no auth) —
+All five endpoints live under `/api/templates`. The first four are **public** (no auth) —
 templates are reference data, not user content. Only `instantiate` requires a JWT, since it
 creates something owned by a specific user.
+
+There's also a role-less **`GET /api/templates`** for a "browse everything" view (see §2) —
+use it when the user hasn't picked a role yet; it returns the exact same preview shape as
+`/search`, just spanning every role.
 
 ---
 
@@ -112,6 +116,29 @@ GET /api/templates/search?role=python-developer&page=1&pageSize=20
   entries.
 - `total` is a real count here (unlike job search) — safe to render "X templates" or numbered
   pages.
+
+---
+
+### `GET /api/templates?q=&page=&pageSize=`
+
+Same as `/search`, but **without** a `role` filter — lists published templates across every
+canonical role. Use this for a "browse all templates" landing view before the user has picked
+a profession.
+
+| Param      | Type    | Required | Notes                                              |
+| ---------- | ------- | -------- | --------------------------------------------------- |
+| `q`        | string  | no       | Free text — matches role name only, same as `/search`. |
+| `page`     | integer | no       | Default `1`.                                         |
+| `pageSize` | integer | no       | Default `20`, max `50`.                              |
+
+```
+GET /api/templates?page=1&pageSize=20
+```
+
+Response shape is **identical** to `/search` (see above) — same `{data: TemplatePreview[],
+pagination}` envelope, same enriched-first sort, just spanning all roles instead of one. No new
+types or client code needed: reuse `searchTemplates`/`useTemplateSearch` with `role` omitted
+(see §5–6).
 
 ---
 
@@ -366,17 +393,22 @@ export async function fetchCanonicalRoles(q?: string, signal?: AbortSignal): Pro
   return unwrap<CanonicalRole[]>(res, "Failed to load roles.");
 }
 
+// Omit `role` to browse across every canonical role (hits GET /api/templates);
+// pass it to scope results to one role (hits GET /api/templates/search). Same
+// response shape either way.
 export async function searchTemplates(
-  params: { role: string; q?: string; page?: number; pageSize?: number },
+  params: { role?: string; q?: string; page?: number; pageSize?: number },
   signal?: AbortSignal
 ): Promise<TemplateSearchResult> {
-  const sp = new URLSearchParams({ role: params.role });
+  const sp = new URLSearchParams();
+  if (params.role) sp.set("role", params.role);
   if (params.q) sp.set("q", params.q);
   if (params.page) sp.set("page", String(params.page));
   if (params.pageSize) sp.set("pageSize", String(params.pageSize));
 
-  const res = await fetch(`${BASE_URL}/api/templates/search?${sp.toString()}`, { signal });
-  return unwrap<TemplateSearchResult>(res, "Failed to search templates.");
+  const path = params.role ? "/api/templates/search" : "/api/templates";
+  const res = await fetch(`${BASE_URL}${path}?${sp.toString()}`, { signal });
+  return unwrap<TemplateSearchResult>(res, "Failed to fetch templates.");
 }
 
 export async function getTemplate(id: string, signal?: AbortSignal): Promise<ResumeContent> {
@@ -413,7 +445,9 @@ export function useTemplateSearch() {
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const run = useCallback(async (params: { role: string; q?: string; page?: number; pageSize?: number }) => {
+  // Omit `role` to browse all templates (GET /api/templates); pass it to scope
+  // to one role (GET /api/templates/search).
+  const run = useCallback(async (params: { role?: string; q?: string; page?: number; pageSize?: number }) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -590,8 +624,11 @@ export default function TemplatePicker({
 
 ## 8. Gotchas checklist
 
-- **First three endpoints are public** (`roles`, `search`, `:id`) — don't gate the browsing
-  experience behind login; only require a token for the final "Use this template" click.
+- **First four endpoints are public** (root list, `roles`, `search`, `:id`) — don't gate the
+  browsing experience behind login; only require a token for the final "Use this template" click.
+- **`GET /api/templates` and `GET /api/templates/search` return the identical shape** — the only
+  difference is whether `role` is scoped. Build one results list/grid component and feed it from
+  either call rather than writing two.
 - **`role` param on `/search` takes a slug or id** — always pass the `slug` from `/roles` for
   readable URLs (e.g. `?role=java-developer`); the id also works if you already have it.
 - **`q` on `/search` matches role name only** (not individual skills inside the template body)
@@ -615,8 +652,9 @@ export default function TemplatePicker({
 ## 9. Quick reference
 
 ```
-GET  /api/templates/roles?q=                       → { data: CanonicalRole[] }
-GET  /api/templates/search?role=&q=&page=&pageSize=→ { data: { data: TemplatePreview[], pagination } }
-GET  /api/templates/:id                            → { data: ResumeContent }
-POST /api/templates/:id/instantiate  (auth)         → { data: { documentId, document } }
+GET  /api/templates/roles?q=                        → { data: CanonicalRole[] }
+GET  /api/templates?q=&page=&pageSize=               → { data: { data: TemplatePreview[], pagination } }
+GET  /api/templates/search?role=&q=&page=&pageSize= → { data: { data: TemplatePreview[], pagination } }
+GET  /api/templates/:id                             → { data: ResumeContent }
+POST /api/templates/:id/instantiate  (auth)          → { data: { documentId, document } }
 ```

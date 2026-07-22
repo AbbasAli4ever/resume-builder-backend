@@ -49,10 +49,23 @@ class TemplatesService {
     async searchTemplates({ role, q, page, pageSize }) {
 
         const roleRow = await this._resolveRole(role);
+        return this._listTemplates({ canonicalRoleId: roleRow.id, q, page, pageSize });
+
+    }
+
+    // GET /api/templates — same shape/sort as searchTemplates, but across every
+    // role (no canonicalRoleId filter) for a "browse all templates" view.
+    async listAllTemplates({ q, page, pageSize }) {
+
+        return this._listTemplates({ q, page, pageSize });
+
+    }
+
+    async _listTemplates({ canonicalRoleId, q, page, pageSize }) {
 
         const where = {
-            canonicalRoleId: roleRow.id,
             status: "published",
+            ...(canonicalRoleId ? { canonicalRoleId } : {}),
             ...(q
                 ? { canonicalRole: { name: { contains: q, mode: "insensitive" } } }
                 : {})

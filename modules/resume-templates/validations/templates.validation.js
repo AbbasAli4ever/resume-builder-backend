@@ -12,6 +12,12 @@ const searchTemplatesSchema = Joi.object({
     pageSize: Joi.number().integer().min(1).max(50).default(20)
 });
 
+const listTemplatesSchema = Joi.object({
+    q: Joi.string().trim().max(200).allow("").optional(),
+    page: Joi.number().integer().min(1).default(1),
+    pageSize: Joi.number().integer().min(1).max(50).default(20)
+});
+
 const templateIdParamSchema = Joi.object({
     id: Joi.string().uuid().required()
 });
@@ -37,5 +43,6 @@ function validate(schema, source, targetKey) {
 module.exports = {
     validateRolesAutocompleteQuery: validate(rolesAutocompleteSchema, "query", "validatedQuery"),
     validateSearchTemplatesQuery: validate(searchTemplatesSchema, "query", "validatedQuery"),
+    validateListTemplatesQuery: validate(listTemplatesSchema, "query", "validatedQuery"),
     validateTemplateIdParam: validate(templateIdParamSchema, "params", "validatedParams")
 };

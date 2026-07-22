@@ -3,6 +3,7 @@ const jwtChecker = require("../../../middleware/jwtChecker");
 const {
     validateRolesAutocompleteQuery,
     validateSearchTemplatesQuery,
+    validateListTemplatesQuery,
     validateTemplateIdParam
 } = require("../validations/templates.validation");
 const templatesController = require("../controllers/templates.controller");
@@ -15,6 +16,41 @@ const router = express.Router();
  *   - name: Resume Templates
  *     description: Browse and instantiate sample resume templates by profession
  */
+
+/**
+ * @openapi
+ * /api/templates:
+ *   get:
+ *     summary: List all published resume templates across every canonical role, paginated. Same lightweight preview shape as /search.
+ *     description: >
+ *       Use this for a "browse all templates" view where the user hasn't picked a role yet.
+ *       `q` matches against canonical role name only, same as /search. This is a fixed root
+ *       path (no path segment), so it never collides with GET /api/templates/{id}.
+ *     tags:
+ *       - Resume Templates
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: pageSize
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *           maximum: 50
+ *     responses:
+ *       200:
+ *         description: Templates fetched successfully
+ *       400:
+ *         description: Invalid query parameters
+ */
+router.get("/", validateListTemplatesQuery, templatesController.listTemplates);
 
 /**
  * @openapi
