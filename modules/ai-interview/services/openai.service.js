@@ -223,7 +223,7 @@ Return EXACTLY ${count} questions as valid JSON only.
 
                 {
                     role: "system",
-                    content: "Generate interview report."
+                    content: "Generate interview report. The interview may be only partially completed — some questions may have no matching answer. Score fairly based on what was actually answered; do not penalize unanswered questions as if they were wrong."
                 },
 
                 {

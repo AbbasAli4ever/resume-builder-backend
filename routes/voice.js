@@ -1,7 +1,30 @@
 const express = require('express');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const router = express.Router();
 const jwtChecker = require('../middleware/jwtChecker');
 const voiceController = require('../controllers/voiceController');
+const { SyntaxilitYAPIResponseManager } = require('../syntaxility-api-response-manager');
+
+// Deepgram calls cost real money per request and jwtChecker already runs first, so we
+// key by user rather than IP — that actually protects against one abusive account
+// (e.g. behind shared/NAT'd IPs) without over-throttling a shared office connection.
+// Generous enough to cover a real interview with several "repeat question" calls.
+const VOICE_RATE_LIMIT_WINDOW_MS = Number(process.env.VOICE_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000;
+const VOICE_RATE_LIMIT_MAX = Number(process.env.VOICE_RATE_LIMIT_MAX) || 100;
+
+const voiceRateLimiter = rateLimit({
+  windowMs: VOICE_RATE_LIMIT_WINDOW_MS,
+  max: VOICE_RATE_LIMIT_MAX,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.userId || ipKeyGenerator(req.ip),
+  handler: (req, res) => {
+    SyntaxilitYAPIResponseManager.HTTP_429_TOO_MANY_REQUESTS(
+      res,
+      'Too many voice requests — please slow down and try again shortly.'
+    );
+  },
+});
 
 /**
  * @openapi
@@ -48,7 +71,7 @@ const voiceController = require('../controllers/voiceController');
  *       503:
  *         description: Voice service not configured or Deepgram failure
  */
-router.post('/tts', jwtChecker, voiceController.ttsProxy);
+router.post('/tts', jwtChecker, voiceRateLimiter, voiceController.ttsProxy);
 
 /**
  * @openapi
@@ -83,6 +106,6 @@ router.post('/tts', jwtChecker, voiceController.ttsProxy);
  *       503:
  *         description: Voice service not configured or Deepgram grant failure
  */
-router.post('/token', jwtChecker, voiceController.tokenGrant);
+router.post('/token', jwtChecker, voiceRateLimiter, voiceController.tokenGrant);
 
 module.exports = router;

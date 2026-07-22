@@ -1,5 +1,11 @@
-const { verifyAccessToken } = require('../utils/jwt');
+const { verifyAccessToken, createAccessToken } = require('../utils/jwt');
 const prisma = require('../prismaClient');
+
+// If a valid access token has less than this much life left, transparently mint a
+// replacement and hand it back via X-Access-Token — keeps long-running flows (e.g. the
+// voice interview loop) from getting cut off by the 15-minute token TTL, without
+// weakening it for genuinely idle sessions. No-op for clients that don't read the header.
+const SLIDING_REFRESH_THRESHOLD_SECONDS = 5 * 60;
 
 async function jwtChecker(req, res, next) {
   try {
@@ -26,6 +32,14 @@ async function jwtChecker(req, res, next) {
 
     if (!user.refreshToken) {
       return res.status(401).json({ error: 'Logged out' });
+    }
+
+    if (typeof payload.exp === 'number') {
+      const secondsRemaining = payload.exp - Math.floor(Date.now() / 1000);
+      if (secondsRemaining > 0 && secondsRemaining < SLIDING_REFRESH_THRESHOLD_SECONDS) {
+        const freshToken = createAccessToken({ userId: user.id, email: user.email });
+        res.setHeader('X-Access-Token', freshToken);
+      }
     }
 
     req.userId = userId;

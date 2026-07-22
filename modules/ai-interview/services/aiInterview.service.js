@@ -457,16 +457,9 @@ class AIInterviewService {
             throw createError(400, "Interview answers have not been submitted.");
         }
 
-        const unanswered = interview.questions.filter(
-            q => !interview.answers.some(a => a.questionId === q.id)
-        );
-
-        if (unanswered.length > 0) {
-            throw createError(
-                400,
-                `${unanswered.length} interview question(s) are unanswered.`
-            );
-        }
+        // Partial completion is allowed here on purpose — a candidate who hangs up
+        // mid-interview still gets scored on whatever they answered, rather than
+        // being blocked from a result until every question has a response.
 
         const invalidAnswers = interview.answers.filter(
             a => !a.question || !a.answer
@@ -481,55 +474,78 @@ class AIInterviewService {
 
         const report = await openAI.generateReport(interview);
 
-        return prisma.aIInterviewResult.upsert({
+        // Result upsert + status transition happen atomically — generateResult()
+        // previously left AIInterview.status stuck at "STARTED" forever, even
+        // after a real result existed, because only the separate manual
+        // createResult() endpoint ever set "COMPLETED".
+        const [result] = await prisma.$transaction([
 
-            where: {
-                interviewId
-            },
+            prisma.aIInterviewResult.upsert({
 
-            update: {
+                where: {
+                    interviewId
+                },
 
-                overallScore: report.overallScore,
+                update: {
 
-                communication: report.communication,
+                    overallScore: report.overallScore,
 
-                technical: report.technical,
+                    communication: report.communication,
 
-                confidence: report.confidence,
+                    technical: report.technical,
 
-                grammar: report.grammar,
+                    confidence: report.confidence,
 
-                recommendation: report.recommendation,
+                    grammar: report.grammar,
 
-                strengths: report.strengths,
+                    recommendation: report.recommendation,
 
-                weaknesses: report.weaknesses
+                    strengths: report.strengths,
 
-            },
+                    weaknesses: report.weaknesses
 
-            create: {
+                },
 
-                interviewId,
+                create: {
 
-                overallScore: report.overallScore,
+                    interviewId,
 
-                communication: report.communication,
+                    overallScore: report.overallScore,
 
-                technical: report.technical,
+                    communication: report.communication,
 
-                confidence: report.confidence,
+                    technical: report.technical,
 
-                grammar: report.grammar,
+                    confidence: report.confidence,
 
-                recommendation: report.recommendation,
+                    grammar: report.grammar,
 
-                strengths: report.strengths,
+                    recommendation: report.recommendation,
 
-                weaknesses: report.weaknesses
+                    strengths: report.strengths,
 
-            }
+                    weaknesses: report.weaknesses
 
-        });
+                }
+
+            }),
+
+            prisma.aIInterview.update({
+
+                where: {
+                    id: interviewId
+                },
+
+                data: {
+                    status: "COMPLETED",
+                    completedAt: new Date()
+                }
+
+            })
+
+        ]);
+
+        return result;
 
     }
 
