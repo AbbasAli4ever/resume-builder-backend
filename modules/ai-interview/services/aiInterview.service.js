@@ -498,6 +498,8 @@ class AIInterviewService {
 
                     grammar: report.grammar,
 
+                    tone: report.tone,
+
                     recommendation: report.recommendation,
 
                     strengths: report.strengths,
@@ -519,6 +521,8 @@ class AIInterviewService {
                     confidence: report.confidence,
 
                     grammar: report.grammar,
+
+                    tone: report.tone,
 
                     recommendation: report.recommendation,
 

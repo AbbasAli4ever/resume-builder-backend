@@ -1191,6 +1191,9 @@ router.get(
  *               grammar:
  *                 type: number
  *                 example: 89
+ *               tone:
+ *                 type: number
+ *                 example: 82
  *               recommendation:
  *                 type: array
  *                 items:
@@ -1269,6 +1272,8 @@ router.get(
  *               confidence:
  *                 type: number
  *               grammar:
+ *                 type: number
+ *               tone:
  *                 type: number
  *               recommendation:
  *                 type: array
